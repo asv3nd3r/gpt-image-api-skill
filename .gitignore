@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.zip
+.env
+.env.*
+.DS_Store
+Thumbs.db
+output/
+outputs/
+.ruff_cache/
+config.toml
+*.png.json
+*.jpeg.json
+*.jpg.json
+*.webp.json

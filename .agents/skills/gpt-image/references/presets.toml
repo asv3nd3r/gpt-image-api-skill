@@ -1,0 +1,21 @@
+# Personal overrides belong in ~/.config/gpt-image/config.toml
+model = "gpt-image-2.6-sunburst"
+preset = "pro"
+ratio = "auto"
+format = "png"
+
+[presets.draft]
+quality = "medium"
+resolution = "1K"
+
+[presets.standard]
+quality = "high"
+resolution = "2K"
+
+[presets.pro]
+quality = "xhigh"
+resolution = "2K"
+
+[presets.ultra]
+quality = "max"
+resolution = "4K"

@@ -1,0 +1,73 @@
+"""Verify an isolated directory and ZIP installation from a fresh working directory."""
+
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("builder", ROOT / "tools/build_zip.py")
+builder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(builder)
+
+
+class Install(unittest.TestCase):
+    def test_isolated_install(self):
+        raw = builder.build()
+        self.assertEqual(raw, builder.build())
+        for channel in ("zip", "directory"):
+            with self.subTest(channel=channel), tempfile.TemporaryDirectory(prefix="GPT Image ") as tmp:
+                base = Path(tmp)
+                dest = base / ".agents" / "skills"
+                installed = dest / "gpt-image"
+                if channel == "zip":
+                    with ZipFile(BytesIO(raw)) as archive:
+                        self.assertEqual(archive.namelist(), ["gpt-image/" + f for f in builder.FILES])
+                        archive.extractall(dest)
+                else:
+                    shutil.copytree(builder.SKILL, installed)
+                for name in builder.FILES:
+                    self.assertEqual(
+                        (installed / name).read_bytes(), (builder.SKILL / name).read_bytes()
+                    )
+                env = {
+                    k: v
+                    for k, v in os.environ.items()
+                    if k.upper() in {"SYSTEMROOT", "PATH", "TEMP", "TMP"}
+                }
+                env.update(HOME=tmp, USERPROFILE=tmp)
+
+                def command(*args, installed=installed, base=base, env=env):
+                    return subprocess.run(
+                        [sys.executable, "-IB", str(installed / "scripts" / "image_gen.py"), *args],
+                        cwd=base,
+                        capture_output=True,
+                        env=env,
+                        timeout=20,
+                        text=True,
+                        check=False,
+                    )
+
+                self.assertEqual(command("--version").stdout.strip(), "0.1.0")
+                flags = ["generate", "--prompt", "blue ceramic camera", "--ratio", "16:9"]
+                plan = command(*flags, "--dry-run")
+                self.assertEqual(plan.returncode, 0, plan.stderr)
+                self.assertEqual(json.loads(plan.stdout)["size"], "2048x1152")
+                rejected = command(*flags, "--size", "auto", "--dry-run")
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn("either", rejected.stderr)
+                self.assertEqual(command(*flags).returncode, 1)
+                self.assertFalse((base / "output").exists())
+                self.assertEqual(
+                    sorted(
+                        p.relative_to(installed).as_posix() for p in installed.rglob("*") if p.is_file()
+                    ),
+                    builder.FILES,
+                )

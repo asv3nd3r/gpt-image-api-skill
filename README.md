@@ -1,0 +1,109 @@
+# GPT Image Skill for AI Agents
+
+[![Apache 2.0 License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![Offline tests](https://github.com/asv3nd3r/gpt-image-skill/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/asv3nd3r/gpt-image-skill/actions/workflows/offline.yml)
+
+Ask **Codex** for a photo, a transparent product cutout or a precise edit through the [OpenAI Images API](https://developers.openai.com/api/docs/guides/image-generation/). Save your preferences once. Each live request uses your own API billing. The built-in `imagegen` stays installed separately.
+
+## Install
+
+Run this in your project. Add `--global` for all projects.
+
+```sh
+npx skills add asv3nd3r/gpt-image-skill --skill gpt-image --agent codex --copy
+```
+
+**Requirements** · Python 3.11+ and a current [Pillow](https://pypi.org/project/pillow/) installation for image inspection. Use `python -m pip install --upgrade Pillow` in your active virtual environment. Set `OPENAI_API_KEY` before launching the agent for live generation. The bundled command talks to OpenAI directly and needs no SDK. You can preview generation settings offline without a key or Pillow.
+
+**Installer** · [Skills CLI](https://github.com/vercel-labs/skills) 1.11.0 uses Node.js 22.20+ and npm. A manual copy or install ZIP works without Node.js.
+
+Or paste this into your agent.
+
+```text
+Install https://github.com/asv3nd3r/gpt-image-skill for this project.
+Copy .agents/skills/gpt-image with all subfolders into .agents/skills/.
+Keep existing installations intact. Verify Python 3.11+ and Pillow.
+From the installed folder run python -IB scripts/image_gen.py presets.
+Do not read API keys or make a paid request.
+```
+
+Try a preview first.
+
+> Use $gpt-image to plan an ultra-wide photo of a blue ceramic camera for a 16:9 video thumbnail. Show the Ultra settings without generating an image.
+
+Expect one 3840×2160 PNG at `max` quality with the original preferences. For an actual image, ask for the same picture through GPT Image and specify a fresh output name.
+
+<details>
+<summary>Manual installation, other clients and upgrades</summary>
+
+Copy [the complete skill folder](.agents/skills/gpt-image) or extract the enclosing `gpt-image/` folder from `gpt-image-skill.zip`. The path should end in `gpt-image/SKILL.md`. Choose a single destination. The supported target for this version is Codex. The additional paths are provided for people testing compatible clients.
+
+| Agent | Project | Personal | Invocation |
+|---|---|---|---|
+| [Codex](https://developers.openai.com/codex/skills/) | `.agents/skills/` | `~/.agents/skills/` | `$gpt-image` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `~/.claude/skills/` | `/gpt-image` |
+| [Antigravity](https://antigravity.google/docs/skills) | `.agents/skills/` | `~/.gemini/config/skills/` | `/gpt-image` in CLI |
+
+On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. Run `python -IB scripts/image_gen.py --version` from that folder to check for `0.1.0`.
+
+</details>
+
+## Choose a preset
+
+| Preset | Quality | 16:9 output | Example prompt |
+|---|---|---|---|
+| Draft | medium | 1280×720 | “Use GPT Image for three draft variations of a travel poster.” |
+| Standard | high | 2048×1152 | “Use GPT Image Standard for a product shot with a transparent background.” |
+| **Pro** | **xhigh** | **2048×1152** | “Через GPT Image сделай обложку ролика о ночном Токио.” |
+| Ultra | max | 3840×2160 | “Use GPT Image Ultra to change only the glaze in this photograph to red.” |
+
+The default is one PNG with `gpt-image-2.6-sunburst` and Pro. The agent can infer the intended composition. Without a ratio, the CLI uses a square for generation and the first image's proportions for edits. Ultra square reaches 2880×2880 under the API pixel limit. An exact `--size` takes precedence over a preset.
+
+For persistent preferences create `~/.config/gpt-image/config.toml` outside the installed skill. For example, use these two lines for vertical Ultra by default.
+
+```toml
+preset = "ultra"
+ratio = "9:16"
+```
+
+Run `presets` to see the combined settings. [CLI examples and preferences](.agents/skills/gpt-image/references/cli.md) cover model choice, per-preset overrides, masks, compression, prompt files and JSONL batches.
+
+## Example results
+
+A 16:9 Pro plan has 2,359,296 pixels. Ultra has 8,294,400 pixels, about 3.52 times as many. Pixel count measures output size. For detail or cost comparisons, inspect the image and API usage from each request. Reproduce the measurements offline from the repository root.
+
+```sh
+python -IB .agents/skills/gpt-image/scripts/image_gen.py generate --prompt "Blue ceramic camera" --preset pro --ratio 16:9 --dry-run
+python -IB .agents/skills/gpt-image/scripts/image_gen.py generate --prompt "Blue ceramic camera" --preset ultra --ratio 16:9 --dry-run
+```
+
+The plan contains the resolved model, settings and file paths. A live run also reports actual dimensions, format, transparency, SHA-256, observed differences and available usage per request. Remove `--dry-run` only when ready to pay.
+
+## Limits and data handling
+
+- The CLI only contacts `https://api.openai.com`. It sends your prompt and selected edit inputs, including embedded metadata. No alternate endpoints, URL downloads, redirects or automatic retries. Edits request `store=false`. Review [data controls](https://developers.openai.com/api/docs/guides/your-data) before sending sensitive material.
+- Use environment secrets. The CLI never reads the clipboard. Prompts in command arguments may be visible to other local processes. Use `--prompt-file` for private text. Only `--save-prompt` writes a separate prompt record. Keep outputs, logs and metadata out of public repositories.
+- Still PNG, JPEG and WebP only. Maximum 10 outputs per run, 16 edit images, 14 MiB per file and 32 MiB combined. Jobs run sequentially. A batch stops on failure and preserves completed files. Existing destinations fail before payment. A collision during generation uses a numbered sibling.
+- The default output is `output/gpt-image/image.png`. Set `--out` for subsequent runs. A timeout can still incur charges. Check your usage before submitting again.
+
+## Development
+
+With Pillow installed, run the offline tests and repeatable ZIP build check. The test suite uses synthetic images, replaces the network transport and exercises fresh directory and archive installs. CI needs no OpenAI credentials.
+
+```sh
+python -IB -m unittest discover -s tests -v
+python -IB tools/build_zip.py --check
+python -IB tools/build_zip.py
+```
+
+The last command writes `gpt-image-skill.zip` once in the current directory. It includes the six installation files under `gpt-image/`. Use [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) with `--client codex --asset gpt-image-skill.zip` for manifest and release checks.
+
+With a sibling checkout of Skill Publisher, prepare the distribution in a fresh directory.
+
+```sh
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --repo asv3nd3r/gpt-image-skill --client codex --asset gpt-image-skill.zip --version 0.1.0 --out ../candidate
+```
+
+Based on [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) under Apache-2.0. This independent adaptation keeps the image checks, output protection and batch planning approach, with Codex instructions, personal presets and a narrower OpenAI-only transport. See the [review and scope](REVIEW.md).
+
+[License](LICENSE) · [Changelog](CHANGELOG.md)

@@ -1,0 +1,37 @@
+# Source and security review
+
+Reviewed on 2026-12-20 for 0.1.0. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
+
+## Provenance
+
+The starting point is [edxeth/imagegen-skill at b834901a](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac). The [upstream license](https://github.com/edxeth/imagegen-skill/blob/b834901a3d14ee855797b53c7da2021d236942ac/LICENSE.txt) is Apache-2.0. Both the repository and install folder contain that license. This revision has no separate NOTICE file. The modified Python file credits the project and marks changes. New Codex instructions, presets, tests and documentation ship under the same terms. No affiliation with OpenAI or the original maintainer is implied.
+
+## What changed
+
+| Area | Upstream behavior | This distribution |
+|---|---|---|
+| Discovery | Pi skill named `imagegen` | Codex skill named `gpt-image` in a dedicated directory |
+| Provider | Configurable SDK base URL, including third-party gateways | One fixed HTTPS host with certificate and hostname verification, no redirects |
+| Results | Accepts image data or downloads HTTP(S) URLs, including redirects | Bounded JSON response with inline base64 only, decoded as PNG, JPEG or WebP |
+| Cost control | Concurrent jobs and retries | Ten outputs maximum, full local batch validation, sequential calls, no automatic retries |
+| Diagnostics | Prints prompt during preview and may include API error details | Plans omit prompts and input bytes. Errors omit server bodies and request headers. |
+| Storage | Supports force replacement and optional derivatives | Exclusive creation, fresh output names, byte-preserving writes, optional local prompt record |
+| Editing | SDK with file uploads | JSON data URLs with `store=false`, local size and transparency checks |
+| Dependencies | OpenAI SDK, optional Pillow | Standard library HTTPS and current Pillow for image validation |
+
+The original runtime did not show hidden shell execution or an unrelated telemetry path in the reviewed revision. Its optional gateways and result downloads have legitimate uses. They are unnecessary for this OpenAI-only workflow. Upstream installation scripts were reviewed as text and are outside the install package. Streaming, animated GIFs, SVG, gateway support and postprocessing are outside this version.
+
+## Checks and residual risks
+
+Bandit 1.9.4 flagged two low-severity ignored exceptions in the original file close handlers. The adapted runtime returned no Bandit findings. A pip-audit check of Pillow 13.0.0 returned no known advisories on the review date. Recheck dependencies when updating and keep the local interpreter patched.
+
+The offline suite simulates HTTP successes, failures, invalid replies and a timeout. It checks that no second request follows a failure and no response URL is opened. It exercises sample masks, original bytes, real PNG and JPEG decoding, unsupported combinations, output conflicts, path and preference validation, and fresh installations. Run from a clean checkout.
+
+```sh
+python -IB -m unittest discover -s tests -v
+python -IB tools/build_zip.py --check
+```
+
+Run only reviewed code in a trusted working directory. Filesystem permissions, hostile changes to parent directories, the local certificate store and active Python dependencies remain trust boundaries. The CLI cannot prevent its caller from logging arguments. Use local prompt files for private text. Only send images authorized for processing, including any embedded EXIF metadata. A network timeout or failed save can occur after billing. Inspect existing outputs and account usage before requesting another generation.
+
+The helper verifies dimensions and format, never artistic fidelity. Its `store=false` choice disables stored edit continuation. For retention and access policies see [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data).
