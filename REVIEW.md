@@ -1,6 +1,6 @@
 # Source and security review
 
-Reviewed on 2026-12-20 for 0.2.0. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
+Reviewed on 2026-12-20 for 0.3.0. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
 
 ## Provenance
 
@@ -11,9 +11,9 @@ The starting point is [edxeth/imagegen-skill at b834901a](https://github.com/edx
 | Area | Upstream behavior | This distribution |
 |---|---|---|
 | Discovery | Pi skill named `imagegen` | Codex skill named `gpt-image-api` in a dedicated directory |
-| Provider | Configurable SDK base URL, including third-party gateways | One fixed HTTPS host with certificate and hostname verification, no redirects |
+| Provider | Configurable SDK base URL, including third-party gateways | Fixed API host and separate public price host, certificate and hostname verification, no redirects |
 | Results | Accepts image data or downloads HTTP(S) URLs, including redirects | Bounded JSON response with inline base64 only, decoded as PNG, JPEG or WebP |
-| Cost control | Concurrent jobs and retries | Ten outputs maximum, full local batch validation, sequential calls, no automatic retries |
+| Cost control | Concurrent jobs and retries | Ten outputs maximum, full local batch validation, sequential calls, no paid retries, estimates based on usage |
 | Diagnostics | Prints prompt during preview and may include API error details | Plans omit prompts and input bytes. Errors omit server bodies and request headers. |
 | Storage | Supports force replacement and optional derivatives | Exclusive creation, fresh output names, byte-preserving writes, optional local prompt record |
 | Editing | SDK with file uploads | JSON data URLs with `store=false`, local size and transparency checks |
@@ -23,9 +23,13 @@ The original runtime did not show hidden shell execution or an unrelated telemet
 
 ## Checks and residual risks
 
+The pricing helper performs one anonymous HTTPS GET at most per invocation, only for a requested or due refresh. The host and path are fixed. It accepts at most 1 MiB of Markdown or plain text, checks the units, tier, columns, all four models, modalities and decimal bounds, then replaces the cache atomically. The parser treats the page as data. It never executes remote code or follows links. The cache holds public rates, the source URL and verification time. A separate retry marker records a failed refresh. Neither file contains usage or user input.
+
+The official Markdown structure can change. Invalid data triggers a visible fallback to local prices. Offline tests exercise tier confusion, redirects, response limits, cache corruption, write failures, expiry, cooldown, rate changes, token attribution, duplicate accounting, interrupted jobs and partial results. Public estimates cannot verify the customer's billing record. The user controls the local cache and can alter it.
+
 Bandit 1.9.4 flagged two low-severity ignored exceptions in the original file close handlers. The adapted runtime returned no Bandit findings. A pip-audit check of Pillow 13.0.0 returned no known advisories on the review date. Recheck dependencies when updating and keep the local interpreter patched.
 
-The offline suite simulates HTTP successes, failures, invalid replies and a timeout. It checks that no second request follows a failure and no response URL is opened. It exercises sample masks, original bytes, real PNG and JPEG decoding, unsupported combinations, output conflicts, path and preference validation, and fresh installations. Run from a clean checkout.
+The offline suite simulates HTTP successes, failures, invalid replies and a timeout. It checks that no paid request is retried and no response URL is opened. It exercises sample masks, original bytes, real PNG and JPEG decoding, unsupported combinations, output conflicts, path and preference validation, and fresh installations. Run from a clean checkout.
 
 ```sh
 python -IB -m unittest discover -s tests -v

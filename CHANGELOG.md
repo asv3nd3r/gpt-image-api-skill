@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · 2026-12-20
+
+- Report usage-based USD estimates for generation and edits, per-request breakdowns and one total for sequential jobs. Show ranges for unsplit edit inputs and identify missing or partial data.
+- Refresh validated OpenAI Standard prices on first use and after seven days. Keep last known rates and a bundled fallback. Defer automatic retries for six hours after a failed update.
+- Add `pricing`, `pricing --refresh`, `pricing --offline`, offline `cost` replay and `--offline-pricing` for live image calls. Dry runs stay offline. Existing presets and personal settings are unchanged.
+
 ## 0.2.0 · 2026-12-20
 
 - Rename the skill from `gpt-image` to `gpt-image-api` and the repository to `gpt-image-api-skill`. Update the installation folder, invocation, personal configuration path, output folder and ZIP. Model IDs and preset values stay unchanged.

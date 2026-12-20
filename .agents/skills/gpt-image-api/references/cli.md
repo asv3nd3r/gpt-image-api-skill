@@ -2,7 +2,35 @@
 
 Run `python -IB /path/to/gpt-image-api/scripts/image_gen.py` with the arguments below. Use Python 3.11 or newer. On Windows use `py -3` if needed. Install current Pillow in the same environment for live work and edit previews. A virtual environment with `python -m pip install --upgrade Pillow` works with isolated mode. No OpenAI SDK is required.
 
-Set `OPENAI_API_KEY` in the environment of the process that runs the agent, using a local secret manager or your shell. Restart the agent if it was running before setup. Do not put a key in TOML, a command line, chat or a repository. The helper sends one HTTPS request per job directly to api.openai.com. Organization access, account limits, network permission and API billing apply. No custom hosts, retries, URL inputs or remote downloads.
+Set `OPENAI_API_KEY` in the environment of the process that runs the agent, using a local secret manager or your shell. Restart the agent if it was running before setup. Do not put a key in TOML, a command line, chat or a repository. Each live job sends one HTTPS POST to api.openai.com. Organization access, account limits, network permission and API billing apply. No custom hosts, redirects, image downloads or automatic retries of paid calls.
+
+## Costs
+
+Live runs report `estimated_cost` from the response's token counts and [OpenAI Standard prices](https://developers.openai.com/api/docs/pricing.md#image-generation). Input text, input images, explicitly reported eligible cached tokens and output images are priced separately in USD per million tokens. The amount covers **all** outputs in one API request. Each optional prompt record repeats that request's amount. A sequential JSONL run uses Standard rates and adds one `batch_cost` record. Count each response once.
+
+- `estimated` gives `total_usd` and a per-request breakdown. Use the returned decimal strings. A dry run has no usage and cannot give an actual token estimate.
+- `range` gives `min_usd` and `max_usd` when edit input tokens lack a text/image split. A text-only generation can use the combined input count.
+- `unavailable` means missing or unsupported usage or model data. `partial` covers only priced requests in an incomplete series. An unpriced request may still incur charges.
+
+Estimates use public list prices. Account terms, unreported cache hits, surcharges and credits can change the bill. The direct Images API has no [cached input discount for GPT Image 2.5](https://developers.openai.com/api/docs/guides/image-generation.md#cached-input-pricing). The helper applies 2.6 cache rates only when eligible counts can be attributed to text or images.
+
+Once per run, the helper checks `~/.cache/gpt-image-api/pricing.json`. The first live use and the first use after seven days try an anonymous HTTPS GET of the official Markdown table. No key, prompt, image or usage data accompanies it. A malformed response or connection failure preserves the last good rates or falls back to bundled rates. Check `pricing.source`, `checked_utc`, `stale` and any warning. Automatic retries wait six hours when the failure timestamp can be saved. Use `--offline-pricing` to skip the lookup on a **billable** image command. Use `--dry-run` to stay fully offline.
+
+These commands work without a key, Pillow or a paid request.
+
+```sh
+pricing
+pricing --offline
+pricing --refresh
+cost --operation generate --model gpt-image-2.6-sunburst --usage usage.json
+cost --operation edit --model gpt-image-2.6-sunburst --usage output/finish.png.json
+```
+
+`pricing` follows the normal cache policy. A forced refresh bypasses the cooldown and exits nonzero on failure while displaying fallback rates. `cost` always works offline and reprices a single UTF-8 JSON object up to 512 KiB at local rates. Supply the usage object, a wrapper with `usage`, or the `request_usage` record from this CLI. For historical rates, retain the original estimate. A minimal usage file looks like this.
+
+```json
+{"input_tokens":147,"output_tokens":2511,"total_tokens":2658}
+```
 
 ## Saved defaults
 

@@ -65,7 +65,10 @@ class Install(unittest.TestCase):
                         check=False,
                     )
 
-                self.assertEqual(command("--version").stdout.strip(), "0.2.0")
+                self.assertEqual(command("--version").stdout.strip(), "0.3.0")
+                prices = json.loads(command("pricing", "--offline").stdout)
+                self.assertEqual(prices["pricing"]["source"], "bundled")
+                self.assertEqual(prices["ttl_days"], 7)
                 flags = ["generate", "--prompt", "blue ceramic camera", "--ratio", "16:9"]
                 plan = command(*flags, "--dry-run")
                 self.assertEqual(plan.returncode, 0, plan.stderr)

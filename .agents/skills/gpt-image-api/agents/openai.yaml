@@ -1,4 +1,4 @@
 interface:
   display_name: "GPT Image API"
-  short_description: "Generate and edit via OpenAI with saved quality presets"
+  short_description: "Generate and edit with presets and USD cost estimates"
   default_prompt: "Use $gpt-image-api to create a wide editorial photograph of a blue ceramic camera with my saved OpenAI API preset."

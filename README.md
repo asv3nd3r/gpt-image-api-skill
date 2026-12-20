@@ -3,7 +3,7 @@
 [![Apache 2.0 License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Offline tests](https://github.com/asv3nd3r/gpt-image-api-skill/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/asv3nd3r/gpt-image-api-skill/actions/workflows/offline.yml)
 
-Ask **Codex** for a photo, a transparent product cutout or a precise edit through the [OpenAI Images API](https://developers.openai.com/api/docs/guides/image-generation/). Save your preferences once. Each live request uses your own API billing. The built-in `imagegen` stays installed separately.
+Ask **Codex** for a photo, a transparent product cutout or a precise edit through the [OpenAI Images API](https://developers.openai.com/api/docs/guides/image-generation/). Save your preferences once. Each live request uses your own API billing and reports an estimated USD cost when usage is available. The built-in `imagegen` stays installed separately.
 
 ## Install
 
@@ -46,7 +46,7 @@ Copy [the complete skill folder](.agents/skills/gpt-image-api) or extract the en
 
 **Upgrading from 0.1.0** · Move the old `gpt-image` folder outside your skills directory before installing. If you saved preferences, copy `~/.config/gpt-image/config.toml` to `~/.config/gpt-image-api/config.toml` without replacing existing settings. Leave the built-in `imagegen` intact.
 
-On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. Run `python -IB scripts/image_gen.py --version` from that folder to check for `0.2.0`.
+On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. Run `python -IB scripts/image_gen.py --version` from that folder to check for `0.3.0`.
 
 </details>
 
@@ -81,9 +81,26 @@ python -IB .agents/skills/gpt-image-api/scripts/image_gen.py generate --prompt "
 
 The plan contains the resolved model, settings and file paths. A live run also reports actual dimensions, format, transparency, SHA-256, observed differences and available usage per request. Remove `--dry-run` only when ready to pay.
 
+## Automatic cost estimates
+
+Generation and editing return `estimated_cost` in USD. The CLI uses the actual token counts in each response, with separate rates for text input, image input, eligible cached input and image output. For example, 147 text tokens and 2,511 image output tokens cost about **$0.076065** at the December 20, 2026 Standard rates for GPT Image 2.6 Sunburst. Multiple images in one response share that request's total. JSONL runs add a `batch_cost` summary.
+
+An edit with only a combined input count gets a range. A missing usage record produces `unavailable`. An interrupted series can show a partial subtotal. Estimates exclude account-specific adjustments and unreported discounts. Check your OpenAI billing record for actual charges.
+
+The first live use checks [OpenAI's public price table](https://developers.openai.com/api/docs/pricing.md#image-generation) and caches the validated Standard rates for **seven days**. The next use after expiry checks again. If the check fails, the CLI warns and uses saved or bundled prices. It waits six hours before another automatic attempt. No background job runs. The [cost guide](.agents/skills/gpt-image-api/references/cli.md#costs) explains the cache, limitations and flags.
+
+Ask Codex to “refresh the GPT Image API prices” or “use $gpt-image-api to price the saved generation usage in usage.json offline”. From the installed folder these checks need no key and make no image requests.
+
+```sh
+python -IB scripts/image_gen.py pricing --offline
+python -IB scripts/image_gen.py pricing --refresh
+python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-sunburst --usage usage.json
+```
+
 ## Limits and data handling
 
-- The CLI only contacts `https://api.openai.com`. It sends your prompt and selected edit inputs, including embedded metadata. No alternate endpoints, URL downloads, redirects or automatic retries. Edits request `store=false`. Review [data controls](https://developers.openai.com/api/docs/guides/your-data) before sending sensitive material.
+- The CLI sends the key, prompt and selected edit inputs, including embedded metadata, only to `https://api.openai.com`. Edits request `store=false`. No alternate API endpoints, image downloads, redirects or automatic retries of paid requests. Review [data controls](https://developers.openai.com/api/docs/guides/your-data) before sending sensitive material.
+- Price checks use a separate anonymous GET to `https://developers.openai.com/api/docs/pricing.md`. They include no credentials, prompts, images or token counts. Use `--offline-pricing` on a live command to skip this check. Image calls remain billable. A `--dry-run` makes no network requests.
 - Use environment secrets. The CLI never reads the clipboard. Prompts in command arguments may be visible to other local processes. Use `--prompt-file` for private text. Only `--save-prompt` writes a separate prompt record. Keep outputs, logs and metadata out of public repositories.
 - Still PNG, JPEG and WebP only. Maximum 10 outputs per run, 16 edit images, 14 MiB per file and 32 MiB combined. Jobs run sequentially. A batch stops on failure and preserves completed files. Existing destinations fail before payment. A collision during generation uses a numbered sibling.
 - The default output is `output/gpt-image-api/image.png`. Set `--out` for subsequent runs. A timeout can still incur charges. Check your usage before submitting again.
@@ -98,12 +115,12 @@ python -IB tools/build_zip.py --check
 python -IB tools/build_zip.py
 ```
 
-The last command writes `gpt-image-api-skill.zip` once in the current directory. It includes the six installation files under `gpt-image-api/`. Use [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) with `--client codex --asset gpt-image-api-skill.zip` for manifest and release checks.
+The last command writes `gpt-image-api-skill.zip` once in the current directory. It includes the seven installation files under `gpt-image-api/`. Use [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) with `--client codex --asset gpt-image-api-skill.zip` for manifest and release checks.
 
 With a sibling checkout of Skill Publisher, prepare the distribution in a fresh directory.
 
 ```sh
-python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.2.0 --out ../candidate
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.3.0 --out ../candidate
 ```
 
 Based on [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) under Apache-2.0. This independent adaptation keeps the image checks, output protection and batch planning approach, with Codex instructions, personal presets and a narrower OpenAI-only transport. See the [review and scope](REVIEW.md).

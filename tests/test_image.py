@@ -46,6 +46,10 @@ class Cases(unittest.TestCase):
         self.stack = contextlib.ExitStack()
         self.addCleanup(self.stack.close)
         self.stack.enter_context(patch.object(cli, "PERSONAL", self.pref))
+        self.stack.enter_context(patch.object(cli.pricing, "CACHE", self.root / "pricing.json"))
+        self.stack.enter_context(
+            patch.object(cli.pricing, "prices", return_value=cli.pricing.prices(offline=True))
+        )
         self.stack.enter_context(
             patch.dict(os.environ, {"OPENAI_API_KEY": "test-local", "OPENAI_BASE_URL": ""})
         )
@@ -75,6 +79,7 @@ class Cases(unittest.TestCase):
     def test_offline_default(self):
         os.environ.pop("OPENAI_API_KEY")
         self.execute(self.gen + ["--dry-run"]).assert_not_called()
+        cli.pricing.prices.assert_not_called()
         (row,) = self.rows()
         self.assertEqual(
             (row["preset"], row["size"], row["quality"], row["n"]), ("pro", "2048x2048", "xhigh", 1)
@@ -191,6 +196,7 @@ class Cases(unittest.TestCase):
     def test_missing_key(self):
         os.environ.pop("OPENAI_API_KEY")
         self.reject(self.gen)
+        cli.pricing.prices.assert_not_called()
         self.assertFalse(self.out.parent.exists())
 
     def test_custom_endpoint(self):
@@ -225,6 +231,53 @@ class Cases(unittest.TestCase):
         meta = json.loads(self.path.with_suffix(".png.json").read_text(encoding="utf-8"))
         self.assertEqual(meta["prompt"], "Синяя чашка")
         self.assertNotIn("test-local", str(meta))
+        self.assertEqual(meta["estimated_cost"]["status"], "unavailable")
+
+    def test_edit_cost_in_result_and_metadata(self):
+        self.source.write_bytes(image())
+        usage = {
+            "input_tokens": 300,
+            "input_tokens_details": {"text_tokens": 100, "image_tokens": 200, "private": "hidden"},
+            "output_tokens": 1000,
+        }
+        self.execute(self.edit + ["--save-prompt", "--offline-pricing"], api(image(), usage=usage))
+        cli.pricing.prices.assert_called_once_with(offline=True)
+        summary = self.rows()[-1]
+        meta = json.loads(self.path.with_suffix(".png.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["estimated_cost"], summary["estimated_cost"])
+        self.assertEqual(meta["estimated_cost"]["total_usd"], "0.032100")
+        self.assertEqual(meta["request_usage"]["input_tokens_details"]["image_tokens"], 200)
+        self.assertNotIn("hidden", str(meta))
+        self.assertNotIn("hidden", self.stream.getvalue())
+
+    def test_edit_cost_bounds(self):
+        self.source.write_bytes(image())
+        self.execute(self.edit, api(image(), usage={"input_tokens": 1592, "output_tokens": 812}))
+        summary = self.rows()[-1]["estimated_cost"]
+        self.assertEqual(summary["status"], "range")
+        self.assertEqual(summary["max_usd"], "0.037096")
+
+    def test_cost_unknown_model_and_malformed_usage_preserve_files(self):
+        for name, fields in (
+            ("unknown", {"model": "unexpected", "usage": {"input_tokens": 1, "output_tokens": 10}}),
+            ("malformed", {"usage": {"input_tokens": 1, "output_tokens": "secret"}}),
+            ("missing", {}),
+        ):
+            dest = self.root / (name + ".png")
+            self.execute(self.gen[:-1] + [str(dest)], api(image(), **fields))
+            self.assertTrue(dest.exists())
+            cost = self.rows()[-1]["estimated_cost"]
+            self.assertEqual(cost["status"], "unavailable")
+            self.assertNotIn("secret", self.stream.getvalue())
+            self.assertNotIn("unexpected", self.stream.getvalue())
+
+    def test_usage_reported_on_failed_save(self):
+        with (
+            patch.object(cli, "_write_file", side_effect=PermissionError()),
+            self.assertRaises(PermissionError),
+        ):
+            self.execute(self.gen, api(image(), usage={"input_tokens": 100, "output_tokens": 200}))
+        self.assertEqual(self.rows()[-1]["estimated_cost"]["total_usd"], "0.006500")
 
     def test_edit_snapshot(self):
         raw = image()
@@ -311,6 +364,36 @@ class Cases(unittest.TestCase):
             [call.args[0].payload["quality"] for call in send.call_args_list], ["low", "max"]
         )
         self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["a.png", "image-02.png"])
+        self.assertEqual(self.rows()[-1]["batch_cost"]["status"], "unavailable")
+
+    def test_batch_one_snapshot_and_one_cost_per_request(self):
+        self.jobs.write_text('{"prompt":"a","n":2}\n{"prompt":"b","model":"gpt-image-2.5-flare"}')
+        first = api(image(), usage={"input_tokens": 10, "output_tokens": 2000})
+        first["data"] *= 2
+        second = api(image(), usage={"input_tokens": 5, "output_tokens": 1000})
+        with patch.object(cli, "post", side_effect=[first, second]) as send:
+            cli.run(self.batch)
+        self.assertEqual(send.call_count, 2)
+        cli.pricing.prices.assert_called_once_with(offline=False)
+        costs = [row["estimated_cost"] for row in self.rows() if "estimated_cost" in row]
+        self.assertEqual(len(costs), 2)
+        self.assertEqual(costs[1]["model"], "gpt-image-2.5-flare")
+        self.assertEqual(self.rows()[-1]["batch_cost"]["total_usd"], "0.090075")
+
+    def test_partial_bill_if_second_request_fails(self):
+        self.jobs.write_text('{"prompt":"a"}\n{"prompt":"b"}')
+        first = api(image(), usage={"input_tokens": 10, "output_tokens": 2000})
+        with (
+            patch.object(cli, "post", side_effect=[first, cli.Problem("timeout")]),
+            self.assertRaises(cli.Problem),
+        ):
+            cli.run(self.batch)
+        subtotal = self.rows()[-1]["batch_cost"]
+        self.assertEqual(subtotal["status"], "partial")
+        self.assertEqual(subtotal["responses"], 1)
+        self.assertEqual(subtotal["requests_planned"], 2)
+        self.assertEqual(subtotal["subtotal_max_usd"], "0.060050")
+        self.assertNotIn("total_usd", subtotal)
 
     def test_batch_failure_preserves_first(self):
         self.jobs.write_text('{"prompt":"a"}\n{"prompt":"b"}\n{"prompt":"c"}')

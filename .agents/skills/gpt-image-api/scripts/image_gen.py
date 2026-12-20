@@ -3,7 +3,7 @@
 
 Modified by asv3nd3r from edxeth/imagegen-skill b834901a (scripts/image_gen.py).
 Retains the size and option checks, batch preflight, numbered output and
-result comparison. Replaces the transport and adds persistent preset selection.
+result comparison. Replaces the transport and adds presets and usage-based cost estimates.
 """
 
 from __future__ import annotations
@@ -24,10 +24,17 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
-VERSION = "0.2.0"
+# Isolated Python (-I) omits this script's folder. Trust only the installed sibling.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import image_pricing as pricing
+finally:
+    sys.path.pop(0)
+
+VERSION = "0.3.0"
 DEFAULTS = Path(__file__).resolve().parents[1] / "references" / "presets.toml"
 PERSONAL = Path.home() / ".config" / "gpt-image-api" / "config.toml"
-MODELS = {f"gpt-image-{version}-{name}" for version in ("2.5", "2.6") for name in ("sunburst", "flare")}
+MODELS = pricing.MODELS
 EXTENDED_QUALITIES = {"low", "medium", "high", "auto", "xhigh", "max"}
 FORMATS = {"png", "jpeg", "webp"}
 EDGES = {"1K": 1024, "2K": 2048, "4K": 3840}
@@ -404,7 +411,7 @@ def post(job, key):
             )
         data = response.read(MAX_RESPONSE + 1)
         require(len(data) <= MAX_RESPONSE, "Response exceeds 192 MiB.")
-        return json.loads(data)
+        return json.loads(data, object_pairs_hook=unique_keys)
     except (OSError, http.client.HTTPException, ValueError, RecursionError):
         raise Problem("Network or response error. Check usage before retrying.") from None
     finally:
@@ -424,16 +431,11 @@ def _write_file(data, path):
     raise Problem("No free output filename.")
 
 
-def result(job, response, save_prompt):
+def result(job, response, save_prompt, cost):
     require(isinstance(response, dict), "Invalid API response.")
     data = response.get("data")
     require(isinstance(data, list) and 0 < len(data) <= MAX_IMAGES, "Missing or invalid image data.")
-    usage = response.get("usage")
-    counts = {
-        k: usage[k]
-        for k in ("input_tokens", "output_tokens", "total_tokens")
-        if isinstance(usage, dict) and type(usage.get(k)) is int
-    }
+    counts = pricing.usage_fields(response.get("usage"))
     reported = {}
     warnings = []
     for field, allowed in (
@@ -486,20 +488,32 @@ def result(job, response, save_prompt):
                 "result": record,
                 "reported": reported,
                 "request_usage": counts,
+                "estimated_cost": cost,
             }
             note = _write_file(
                 json.dumps(meta, indent=2, ensure_ascii=False).encode("utf-8"),
                 path.with_suffix(path.suffix + ".json"),
             )
             print(json.dumps({"metadata": str(note)}), flush=True)
-    print(json.dumps({"reported": reported, "request_usage": counts}), flush=True)
-    require(len(data) == len(job.paths), "Unexpected number of images. Check saved files.")
+    print(
+        json.dumps({"reported": reported, "request_usage": counts, "estimated_cost": cost}), flush=True
+    )
 
 
 def parse(argv):
     parser = argparse.ArgumentParser(description="OpenAI Images API with personal presets.")
     parser.add_argument("--version", action="version", version=VERSION)
     sub = parser.add_subparsers(required=True, dest="command")
+    prices = sub.add_parser(
+        "pricing", help="Inspect standard rates without image generation", allow_abbrev=False
+    )
+    mode = prices.add_mutually_exclusive_group()
+    mode.add_argument("--refresh", action="store_true", help="Force one anonymous price check")
+    mode.add_argument("--offline", action="store_true", help="Use cache or bundled rates only")
+    cost = sub.add_parser("cost", help="Price a saved usage record offline", allow_abbrev=False)
+    cost.add_argument("--usage", type=Path, required=True, help="Usage JSON or saved prompt record")
+    cost.add_argument("--model", required=True, choices=sorted(MODELS))
+    cost.add_argument("--operation", choices=("generate", "edit"), required=True)
     for command in ("presets", "generate", "edit", "generate-batch"):
         p = sub.add_parser(command, allow_abbrev=False)
         p.add_argument("--config", type=Path, help="Use this TOML file instead of personal settings")
@@ -517,6 +531,11 @@ def parse(argv):
         p.add_argument("--background", choices=["auto", "opaque", "transparent"])
         p.add_argument("--n", type=int)
         p.add_argument("--dry-run", action="store_true", help="Validate offline and print a safe plan")
+        p.add_argument(
+            "--offline-pricing",
+            action="store_true",
+            help="Disable price lookups only. Image calls remain billable",
+        )
         p.add_argument(
             "--save-prompt",
             action="store_true",
@@ -540,6 +559,43 @@ def parse(argv):
 
 def run(argv=None):
     args = parse(argv)
+    if args.command == "pricing":
+        info, rates = pricing.prices(offline=args.offline, force=args.refresh)
+        print(
+            json.dumps(
+                {
+                    "pricing": info,
+                    "url": pricing.SOURCE,
+                    "ttl_days": pricing.TTL // 86400,
+                    "usd_per_million": rates,
+                },
+                indent=2,
+            )
+        )
+        if args.refresh and info["source"] != "live":
+            raise Problem("Refresh failed. The displayed rates are fallback values.")
+        return
+    if args.command == "cost":
+        obj = json.loads(
+            read_file(args.usage, 512 * 1024).decode("utf-8-sig"), object_pairs_hook=unique_keys
+        )
+        require(isinstance(obj, dict), "Expected one JSON object.")
+        request = obj.get("request", {})
+        reported = obj.get("reported", {})
+        require(isinstance(request, dict) and isinstance(reported, dict), "Invalid saved metadata.")
+        model = reported.get("model") or obj.get("model") or request.get("model")
+        require(model is None or model == args.model, "Model conflicts with saved usage.")
+        endpoint = request.get("endpoint")
+        if endpoint:
+            expected = "/v1/images/edits" if args.operation == "edit" else "/v1/images/generations"
+            require(endpoint == expected, "Operation conflicts with saved usage.")
+        usage = obj.get("request_usage", obj.get("usage", obj))
+        cost = pricing.estimate(
+            pricing.prices(offline=True), args.model, usage, edit=args.operation == "edit"
+        )
+        print(json.dumps({"estimated_cost": cost}))
+        require(cost["status"] != "unavailable", "Cannot price the supplied usage.")
+        return
     config = settings(args.config)
     if args.command == "presets":
         print(json.dumps(config, indent=2))
@@ -565,8 +621,32 @@ def run(argv=None):
     for job in jobs:
         for path in job.paths:
             path.parent.mkdir(parents=True, exist_ok=True)
-    for job in jobs:
-        result(job, post(job, key), args.save_prompt)
+    snapshot = pricing.prices(offline=args.offline_pricing)
+    costs = []
+    try:
+        for job in jobs:
+            response = post(job, key)
+            require(isinstance(response, dict), "Invalid API response.")
+            cost = pricing.estimate(
+                snapshot,
+                response.get("model") or job.payload["model"],
+                response.get("usage"),
+                edit=args.command == "edit",
+            )
+            costs.append(cost)
+            try:
+                result(job, response, args.save_prompt, cost)
+            except (Problem, OSError):
+                # Even a malformed image or failed local save can be billable.
+                print(json.dumps({"estimated_cost": cost}), flush=True)
+                raise
+            require(
+                len(response["data"]) == len(job.paths),
+                "Unexpected number of images. Check saved files.",
+            )
+    finally:
+        if args.command == "generate-batch" and costs:
+            print(json.dumps({"batch_cost": pricing.batch_total(costs, len(jobs))}), flush=True)
 
 
 def main():

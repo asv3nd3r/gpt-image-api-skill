@@ -1,4 +1,4 @@
-"""Build the same six-file distribution as Skill Publisher 0.6.0."""
+"""Build the same install distribution as Skill Publisher 0.6.0."""
 
 import argparse
 from hashlib import sha256
@@ -15,6 +15,7 @@ FILES = sorted(
         "LICENSE",
         "agents/openai.yaml",
         "scripts/image_gen.py",
+        "scripts/image_pricing.py",
         "references/cli.md",
         "references/presets.toml",
     )
