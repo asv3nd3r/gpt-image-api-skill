@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: ${{ matrix.os == 'ubuntu-latest' && '3.11' || '3.14' }}
       - name: Install Pillow from a wheel
-        run: python -m pip install --only-binary=:all: Pillow==13.0.0
+        run: "python -m pip install --only-binary=:all: Pillow==13.0.0"
       - name: Run offline behavior and installation tests
         run: python -IB -m unittest discover -s tests -v
       - name: Check repeatable ZIP builds
