@@ -26,7 +26,7 @@ cost --operation generate --model gpt-image-2.6-sunburst --usage usage.json
 cost --operation edit --model gpt-image-2.6-sunburst --usage output/finish.png.json
 ```
 
-`pricing` follows the normal cache policy. A forced refresh bypasses the cooldown and exits nonzero on failure while displaying fallback rates. `cost` always works offline and reprices a single UTF-8 JSON object up to 512 KiB at local rates. Supply the usage object, a wrapper with `usage`, or the `request_usage` record from this CLI. For historical rates, retain the original estimate. A minimal usage file looks like this.
+`pricing` follows the normal cache policy. A forced refresh bypasses the cooldown and exits nonzero on failure while displaying fallback rates. `cost` always works offline and reprices a single UTF-8 JSON object up to 512 KiB at local rates. Supply the usage object, a wrapper with `usage`, or the complete `request_usage` record from this CLI. Saved records marked `unavailable` stay unpriced because they may omit invalid fields. Check the original model and usage for these cases. For historical rates, retain the original estimate. A minimal usage file looks like this.
 
 ```json
 {"input_tokens":147,"output_tokens":2511,"total_tokens":2658}

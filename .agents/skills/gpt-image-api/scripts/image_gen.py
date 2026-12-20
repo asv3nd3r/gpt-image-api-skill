@@ -557,6 +557,40 @@ def parse(argv):
     return parser.parse_args(argv)
 
 
+def replay(args):
+    """Reprice a single record without guessing fields dropped during sanitization."""
+    obj = json.loads(
+        read_file(args.usage, 512 * 1024).decode("utf-8-sig"), object_pairs_hook=unique_keys
+    )
+    require(isinstance(obj, dict), "Expected one JSON object.")
+    require(not ("request_usage" in obj and "usage" in obj), "Supply a single usage record.")
+    request = obj.get("request", {})
+    reported = obj.get("reported", {})
+    previous = obj.get("estimated_cost", {})
+    require(all(isinstance(v, dict) for v in (request, reported, previous)), "Invalid saved metadata.")
+    status = previous.get("status")
+    if "estimated_cost" in obj:
+        require(status in ("estimated", "range", "unavailable"), "Invalid saved estimate.")
+    if status == "unavailable":
+        # The original model or invalid counts may have been filtered out of this record.
+        return {
+            "status": "unavailable",
+            "currency": "USD",
+            "reason": "Saved usage could not be priced. Check the original model and usage.",
+        }
+    model = reported.get("model", obj.get("model", request.get("model")))
+    for saved in (model, previous.get("model")):
+        require(saved is None or saved == args.model, "Model conflicts with saved usage.")
+    edit = args.operation == "edit"
+    expected = "/v1/images/edits" if edit else "/v1/images/generations"
+    require(
+        request.get("endpoint", expected) == expected and (edit or status != "range"),
+        "Operation conflicts with saved usage.",
+    )
+    usage = obj.get("request_usage", obj.get("usage", obj))
+    return pricing.estimate(pricing.prices(offline=True), args.model, usage, edit=edit)
+
+
 def run(argv=None):
     args = parse(argv)
     if args.command == "pricing":
@@ -576,23 +610,7 @@ def run(argv=None):
             raise Problem("Refresh failed. The displayed rates are fallback values.")
         return
     if args.command == "cost":
-        obj = json.loads(
-            read_file(args.usage, 512 * 1024).decode("utf-8-sig"), object_pairs_hook=unique_keys
-        )
-        require(isinstance(obj, dict), "Expected one JSON object.")
-        request = obj.get("request", {})
-        reported = obj.get("reported", {})
-        require(isinstance(request, dict) and isinstance(reported, dict), "Invalid saved metadata.")
-        model = reported.get("model") or obj.get("model") or request.get("model")
-        require(model is None or model == args.model, "Model conflicts with saved usage.")
-        endpoint = request.get("endpoint")
-        if endpoint:
-            expected = "/v1/images/edits" if args.operation == "edit" else "/v1/images/generations"
-            require(endpoint == expected, "Operation conflicts with saved usage.")
-        usage = obj.get("request_usage", obj.get("usage", obj))
-        cost = pricing.estimate(
-            pricing.prices(offline=True), args.model, usage, edit=args.operation == "edit"
-        )
+        cost = replay(args)
         print(json.dumps({"estimated_cost": cost}))
         require(cost["status"] != "unavailable", "Cannot price the supplied usage.")
         return
@@ -629,7 +647,7 @@ def run(argv=None):
             require(isinstance(response, dict), "Invalid API response.")
             cost = pricing.estimate(
                 snapshot,
-                response.get("model") or job.payload["model"],
+                response.get("model", job.payload["model"]),
                 response.get("usage"),
                 edit=args.command == "edit",
             )

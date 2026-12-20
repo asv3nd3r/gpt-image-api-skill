@@ -259,6 +259,10 @@ class Rates(unittest.TestCase):
         flags = ["cost", "--usage", str(path), "--model", MODEL, "--operation", "generate"]
         for raw in (
             '{"usage":{},"usage":{}}',
+            '{"request_usage":{},"usage":{"input_tokens":1,"output_tokens":2}}',
+            '{"estimated_cost":{"status":"range"},"request_usage":{"input_tokens":1,"output_tokens":2}}',
+            '{"estimated_cost":{"status":"estimated","model":"other"},"request_usage":{"input_tokens":1,"output_tokens":2}}',
+            '{"estimated_cost":[],"request_usage":{"input_tokens":1,"output_tokens":2}}',
             '{"request":{"endpoint":"/v1/images/edits"},"request_usage":{"input_tokens":1,"output_tokens":1}}',
             '{"model":"other","usage":{"input_tokens":1,"output_tokens":2}}',
             '{"usage":null}',
@@ -269,6 +273,64 @@ class Rates(unittest.TestCase):
             with self.assertRaises(cli.Problem):
                 cli.run(flags)
         self.http.assert_not_called()
+
+    def test_saved_unavailable_usage_stays_unavailable(self):
+        os.environ.update(OPENAI_API_KEY="private-sample", OPENAI_BASE_URL="")
+        for n, values in enumerate(
+            (
+                {"model": "unexpected", "usage": GEN},
+                {"model": [], "usage": GEN},
+                {"usage": {**GEN, "total_tokens": -1}},
+                {"usage": {**GEN, "input_tokens_details": {"image_tokens": "invalid"}}},
+            )
+        ):
+            destination = self.root / f"example-{n}.png"
+            with patch.object(cli, "post", return_value=api(image(), **values)):
+                cli.run(
+                    [
+                        "generate",
+                        "--prompt",
+                        "private-prompt",
+                        "--out",
+                        str(destination),
+                        "--save-prompt",
+                        "--offline-pricing",
+                    ]
+                )
+            path = destination.with_suffix(".png.json")
+            saved = json.loads(path.read_bytes())
+            self.assertEqual(saved["estimated_cost"]["status"], "unavailable")
+            with self.assertRaisesRegex(cli.Problem, "Cannot price"):
+                cli.run(["cost", "--usage", str(path), "--model", MODEL, "--operation", "generate"])
+            replay = json.loads(self.stdout.getvalue().splitlines()[-1])["estimated_cost"]
+            self.assertEqual(replay["status"], "unavailable")
+            self.assertNotIn("total_usd", replay)
+            summary = {key: saved[key] for key in ("reported", "request_usage", "estimated_cost")}
+            log = self.root / "summary.json"
+            log.write_text(json.dumps(summary))
+            with self.assertRaisesRegex(cli.Problem, "Cannot price"):
+                cli.run(["cost", "--usage", str(log), "--model", MODEL, "--operation", "generate"])
+            self.assertEqual(
+                json.loads(self.stdout.getvalue().splitlines()[-1])["estimated_cost"], replay
+            )
+        self.http.assert_not_called()
+
+    def test_saved_cost_is_recomputed_using_current_local_prices(self):
+        path = self.root / "valid.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "request_usage": GEN,
+                    "estimated_cost": {"model": MODEL, "status": "estimated", "total_usd": "0.076065"},
+                }
+            )
+        )
+        p.prices(force=True)
+        cli.run(["cost", "--usage", str(path), "--model", MODEL, "--operation", "generate"])
+        cost = json.loads(self.stdout.getvalue())["estimated_cost"]
+        self.assertEqual(cost["total_usd"], "0.078576")
+        self.assertEqual(cost["pricing"]["source"], "cache")
+        self.http.assert_called_once()
 
 
 class Estimates(unittest.TestCase):
