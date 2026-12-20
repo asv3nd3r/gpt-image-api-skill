@@ -41,7 +41,8 @@ def build():
                 raise ValueError("Empty file")
             member = ZipInfo("gpt-image-api/" + name)
             member.create_system = 3
-            member.external_attr = (0o100755 if name.endswith(".py") else 0o100644) << 16
+            executable = name.startswith("scripts/") and body.startswith(b"#!")
+            member.external_attr = (0o100755 if executable else 0o100644) << 16
             out.writestr(member, body, compress_type=ZIP_DEFLATED, compresslevel=9)
     return buffer.getvalue()
 

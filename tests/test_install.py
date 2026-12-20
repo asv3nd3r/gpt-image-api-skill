@@ -19,6 +19,13 @@ spec.loader.exec_module(builder)
 
 
 class Install(unittest.TestCase):
+    def test_only_command_is_executable(self):
+        with ZipFile(BytesIO(builder.build())) as archive:
+            scripts = [
+                item.filename for item in archive.infolist() if (item.external_attr >> 16) & 0o111
+            ]
+            self.assertEqual(scripts, ["gpt-image-api/scripts/image_gen.py"])
+
     def test_codex_identity(self):
         header = (builder.SKILL / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
         self.assertIn("name: gpt-image-api", header.splitlines())
