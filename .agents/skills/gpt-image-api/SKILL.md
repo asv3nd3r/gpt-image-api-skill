@@ -1,10 +1,10 @@
 ---
-name: gpt-image
-description: Generate or edit still images via the paid OpenAI Images API when the user asks for GPT Image, Sunburst, Flare or this skill (including “через GPT Image”). Apply saved Draft, Standard, Pro or Ultra settings. Leave generic drawing requests, built-in imagegen, account questions and API coding tasks to their normal workflows.
+name: gpt-image-api
+description: Generate or edit still images via the paid OpenAI Images API when the user asks for GPT Image API, GPT Image, Sunburst, Flare or this skill (including “через GPT Image”). Apply saved Draft, Standard, Pro or Ultra settings. Leave generic drawing requests, built-in imagegen, account questions and API coding tasks to their normal workflows.
 license: Apache-2.0
 ---
 
-# GPT Image
+# GPT Image API
 
 Use the user's language. Resolve `scripts/image_gen.py` relative to this SKILL.md. Run it with Python 3.11+ and `-IB` from the working project. Keep the installed folder read-only.
 

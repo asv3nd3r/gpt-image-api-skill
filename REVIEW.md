@@ -1,6 +1,6 @@
 # Source and security review
 
-Reviewed on 2026-12-20 for 0.1.0. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
+Reviewed on 2026-12-20 for 0.2.0. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
 
 ## Provenance
 
@@ -10,7 +10,7 @@ The starting point is [edxeth/imagegen-skill at b834901a](https://github.com/edx
 
 | Area | Upstream behavior | This distribution |
 |---|---|---|
-| Discovery | Pi skill named `imagegen` | Codex skill named `gpt-image` in a dedicated directory |
+| Discovery | Pi skill named `imagegen` | Codex skill named `gpt-image-api` in a dedicated directory |
 | Provider | Configurable SDK base URL, including third-party gateways | One fixed HTTPS host with certificate and hostname verification, no redirects |
 | Results | Accepts image data or downloads HTTP(S) URLs, including redirects | Bounded JSON response with inline base64 only, decoded as PNG, JPEG or WebP |
 | Cost control | Concurrent jobs and retries | Ten outputs maximum, full local batch validation, sequential calls, no automatic retries |

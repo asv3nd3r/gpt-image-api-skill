@@ -16,7 +16,7 @@ from unittest.mock import patch
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / ".agents" / "skills" / "gpt-image"
+SKILL = ROOT / ".agents" / "skills" / "gpt-image-api"
 CLI = SKILL / "scripts" / "image_gen.py"
 spec = importlib.util.spec_from_file_location("gpt_image", CLI)
 cli = importlib.util.module_from_spec(spec)

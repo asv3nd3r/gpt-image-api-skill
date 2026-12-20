@@ -1,4 +1,0 @@
-interface:
-  display_name: "GPT Image"
-  short_description: "Generate and edit via OpenAI with saved quality presets"
-  default_prompt: "Use $gpt-image to create a wide editorial photograph of a blue ceramic camera with my saved OpenAI API preset."

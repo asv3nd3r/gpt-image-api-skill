@@ -1,12 +1,12 @@
 # CLI and preferences
 
-Run `python -IB /path/to/gpt-image/scripts/image_gen.py` with the arguments below. Use Python 3.11 or newer. On Windows use `py -3` if needed. Install current Pillow in the same environment for live work and edit previews. A virtual environment with `python -m pip install --upgrade Pillow` works with isolated mode. No OpenAI SDK is required.
+Run `python -IB /path/to/gpt-image-api/scripts/image_gen.py` with the arguments below. Use Python 3.11 or newer. On Windows use `py -3` if needed. Install current Pillow in the same environment for live work and edit previews. A virtual environment with `python -m pip install --upgrade Pillow` works with isolated mode. No OpenAI SDK is required.
 
 Set `OPENAI_API_KEY` in the environment of the process that runs the agent, using a local secret manager or your shell. Restart the agent if it was running before setup. Do not put a key in TOML, a command line, chat or a repository. The helper sends one HTTPS request per job directly to api.openai.com. Organization access, account limits, network permission and API billing apply. No custom hosts, retries, URL inputs or remote downloads.
 
 ## Saved defaults
 
-Run `presets` to see effective settings offline. To personalize, create `~/.config/gpt-image/config.toml` (Windows also uses the home folder). Only include changed fields. Leave other installed files alone.
+Run `presets` to see effective settings offline. To personalize, create `~/.config/gpt-image-api/config.toml` (Windows also uses the home folder). Only include changed fields. Leave other installed files alone.
 
 ```toml
 preset = "standard"

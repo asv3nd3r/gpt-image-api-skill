@@ -7,8 +7,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / ".agents" / "skills" / "gpt-image"
-ASSET = "gpt-image-skill.zip"
+SKILL = ROOT / ".agents" / "skills" / "gpt-image-api"
+ASSET = "gpt-image-api-skill.zip"
 FILES = sorted(
     (
         "SKILL.md",
@@ -38,7 +38,7 @@ def build():
             body = (SKILL / name).read_bytes()
             if not body:
                 raise ValueError("Empty file")
-            member = ZipInfo("gpt-image/" + name)
+            member = ZipInfo("gpt-image-api/" + name)
             member.create_system = 3
             member.external_attr = (0o100755 if name.endswith(".py") else 0o100644) << 16
             out.writestr(member, body, compress_type=ZIP_DEFLATED, compresslevel=9)

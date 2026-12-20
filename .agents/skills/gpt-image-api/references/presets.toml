@@ -1,4 +1,4 @@
-# Personal overrides belong in ~/.config/gpt-image/config.toml
+# Personal overrides belong in ~/.config/gpt-image-api/config.toml
 model = "gpt-image-2.6-sunburst"
 preset = "pro"
 ratio = "auto"

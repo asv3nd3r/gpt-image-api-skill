@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 · 2026-12-20
+
+- Rename the skill from `gpt-image` to `gpt-image-api` and the repository to `gpt-image-api-skill`. Update the installation folder, invocation, personal configuration path, output folder and ZIP. Model IDs and preset values stay unchanged.
+
 ## 0.1.0 · 2026-12-20
 
 - Add a Codex skill for generating and editing still images with the OpenAI Images API. Preserve the separate built-in imagegen skill.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GPT Image for Codex. Apache-2.0. See LICENSE.
+"""GPT Image API for Codex. Apache-2.0. See LICENSE.
 
 Modified by asv3nd3r from edxeth/imagegen-skill b834901a (scripts/image_gen.py).
 Retains the size and option checks, batch preflight, numbered output and
@@ -24,9 +24,9 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DEFAULTS = Path(__file__).resolve().parents[1] / "references" / "presets.toml"
-PERSONAL = Path.home() / ".config" / "gpt-image" / "config.toml"
+PERSONAL = Path.home() / ".config" / "gpt-image-api" / "config.toml"
 MODELS = {f"gpt-image-{version}-{name}" for version in ("2.5", "2.6") for name in ("sunburst", "flare")}
 EXTENDED_QUALITIES = {"low", "medium", "high", "auto", "xhigh", "max"}
 FORMATS = {"png", "jpeg", "webp"}
@@ -529,7 +529,7 @@ def parse(argv):
             inputs = p.add_mutually_exclusive_group(required=True)
             inputs.add_argument("--prompt")
             inputs.add_argument("--prompt-file", type=Path)
-            p.add_argument("--out", type=Path, default=Path("output/gpt-image/image"))
+            p.add_argument("--out", type=Path, default=Path("output/gpt-image-api/image"))
         if command == "edit":
             p.add_argument("--image", required=True, action="append", type=Path)
             overlay = p.add_mutually_exclusive_group()

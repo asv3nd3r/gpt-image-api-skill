@@ -19,6 +19,14 @@ spec.loader.exec_module(builder)
 
 
 class Install(unittest.TestCase):
+    def test_codex_identity(self):
+        header = (builder.SKILL / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+        self.assertIn("name: gpt-image-api", header.splitlines())
+        ui = (builder.SKILL / "agents/openai.yaml").read_text(encoding="utf-8")
+        self.assertIn('display_name: "GPT Image API"', ui)
+        self.assertIn("$gpt-image-api ", ui)
+        self.assertEqual(builder.ASSET, "gpt-image-api-skill.zip")
+
     def test_isolated_install(self):
         raw = builder.build()
         self.assertEqual(raw, builder.build())
@@ -26,10 +34,12 @@ class Install(unittest.TestCase):
             with self.subTest(channel=channel), tempfile.TemporaryDirectory(prefix="GPT Image ") as tmp:
                 base = Path(tmp)
                 dest = base / ".agents" / "skills"
-                installed = dest / "gpt-image"
+                installed = dest / "gpt-image-api"
                 if channel == "zip":
                     with ZipFile(BytesIO(raw)) as archive:
-                        self.assertEqual(archive.namelist(), ["gpt-image/" + f for f in builder.FILES])
+                        self.assertEqual(
+                            archive.namelist(), ["gpt-image-api/" + f for f in builder.FILES]
+                        )
                         archive.extractall(dest)
                 else:
                     shutil.copytree(builder.SKILL, installed)
@@ -55,11 +65,15 @@ class Install(unittest.TestCase):
                         check=False,
                     )
 
-                self.assertEqual(command("--version").stdout.strip(), "0.1.0")
+                self.assertEqual(command("--version").stdout.strip(), "0.2.0")
                 flags = ["generate", "--prompt", "blue ceramic camera", "--ratio", "16:9"]
                 plan = command(*flags, "--dry-run")
                 self.assertEqual(plan.returncode, 0, plan.stderr)
                 self.assertEqual(json.loads(plan.stdout)["size"], "2048x1152")
+                self.assertEqual(
+                    Path(json.loads(plan.stdout)["outputs"][0]).as_posix(),
+                    "output/gpt-image-api/image.png",
+                )
                 rejected = command(*flags, "--size", "auto", "--dry-run")
                 self.assertNotEqual(rejected.returncode, 0)
                 self.assertIn("either", rejected.stderr)
