@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 · 2026-12-21
+
+- Select macOS login Keychain with `auth_source = "keychain"` in personal settings. Existing users and CI keep the `env` default. A failed lookup never switches accounts.
+- Run `auth check` to confirm local credential readability without displaying the key, calling OpenAI or generating an image.
+- Document Keychain Access setup, permission prompts and migration. Add offline tests for credential selection, denial, timeout and isolated installs.
+
 ## 0.3.0 · 2026-12-20
 
 - Report usage-based USD estimates for generation and edits, per-request breakdowns and one total for sequential jobs. Show ranges for unsplit edit inputs and identify missing or partial data.

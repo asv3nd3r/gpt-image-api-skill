@@ -1,4 +1,5 @@
 # Personal overrides belong in ~/.config/gpt-image-api/config.toml
+auth_source = "env"  # or "keychain" on macOS
 model = "gpt-image-2.6-sunburst"
 preset = "pro"
 ratio = "auto"

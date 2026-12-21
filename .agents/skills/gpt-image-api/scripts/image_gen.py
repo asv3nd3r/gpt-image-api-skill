@@ -18,6 +18,7 @@ import os
 import re
 import ssl
 import struct
+import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -31,7 +32,7 @@ try:
 finally:
     sys.path.pop(0)
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 DEFAULTS = Path(__file__).resolve().parents[1] / "references" / "presets.toml"
 PERSONAL = Path.home() / ".config" / "gpt-image-api" / "config.toml"
 MODELS = pricing.MODELS
@@ -122,6 +123,7 @@ def settings(path=None):
             )
             config["presets"][name].update(values)
         config.update(user)
+    choose(config["auth_source"], {"env", "keychain"}, "auth_source")
     choose(config["model"], MODELS, "model")
     choose(config["preset"], config["presets"], "preset")
     choose(config["format"], FORMATS, "format")
@@ -400,7 +402,7 @@ def post(job, key):
         if response.status != 200:
             hint = {
                 400: "Check image settings, inputs and content.",
-                401: "Check OPENAI_API_KEY.",
+                401: "Check the API key in the configured credential source.",
                 403: "Check model permissions.",
                 404: "Check model availability.",
                 429: "Check quota and rate limits.",
@@ -504,6 +506,9 @@ def parse(argv):
     parser = argparse.ArgumentParser(description="OpenAI Images API with personal presets.")
     parser.add_argument("--version", action="version", version=VERSION)
     sub = parser.add_subparsers(required=True, dest="command")
+    auth = sub.add_parser("auth", help="Check local credential access offline", allow_abbrev=False)
+    check = auth.add_subparsers(dest="action", required=True).add_parser("check", allow_abbrev=False)
+    check.add_argument("--config", type=Path, help="Use this TOML file instead of personal settings")
     prices = sub.add_parser(
         "pricing", help="Inspect standard rates without image generation", allow_abbrev=False
     )
@@ -591,6 +596,34 @@ def replay(args):
     return pricing.estimate(pricing.prices(offline=True), args.model, usage, edit=edit)
 
 
+def credential(source):
+    """Read one selected source. Never retry a denied read with a different account."""
+    if source == "env":
+        key = os.getenv("OPENAI_API_KEY", "").strip()
+        require(re.fullmatch(r"[!-~]+", key), "Set OPENAI_API_KEY or configure macOS Keychain.")
+        return key
+
+    require(source == "keychain" and sys.platform == "darwin", "Keychain requires macOS.")
+    try:
+        result = subprocess.run(
+            [
+                "/usr/bin/security", "find-generic-password",
+                "-s", "gpt-image-api", "-a", "OPENAI_API_KEY", "-w",
+                str(Path.home() / "Library/Keychains/login.keychain-db"),
+            ],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            env={}, timeout=120, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        raise Problem("Keychain lookup unavailable or timed out.") from None
+    raw = result.stdout.rstrip(b"\r\n")
+    require(
+        result.returncode == 0 and re.fullmatch(rb"[!-~]+", raw),
+        "Check login Keychain access and the gpt-image-api item for account OPENAI_API_KEY.",
+    )
+    return raw.decode("ascii")
+
+
 def run(argv=None):
     args = parse(argv)
     if args.command == "pricing":
@@ -615,6 +648,10 @@ def run(argv=None):
         require(cost["status"] != "unavailable", "Cannot price the supplied usage.")
         return
     config = settings(args.config)
+    if args.command == "auth":
+        credential(config["auth_source"])
+        print(json.dumps({"source": config["auth_source"], "readable": True}))
+        return
     if args.command == "presets":
         print(json.dumps(config, indent=2))
         return
@@ -627,8 +664,6 @@ def run(argv=None):
         os.getenv("OPENAI_BASE_URL", "").strip().rstrip("/") in ("", "https://api.openai.com/v1"),
         "Custom OPENAI_BASE_URL is unsupported. Check the intended provider.",
     )
-    key = os.getenv("OPENAI_API_KEY", "").strip()
-    require(key and re.fullmatch(r"[!-~]+", key), "Set OPENAI_API_KEY locally before a live call.")
     Image = pillow()
     Image.init()
     for job in jobs:
@@ -636,6 +671,7 @@ def run(argv=None):
             job.payload["output_format"].upper() in Image.OPEN,
             "Pillow lacks a decoder for the requested output format.",
         )
+    key = credential(config["auth_source"])
     for job in jobs:
         for path in job.paths:
             path.parent.mkdir(parents=True, exist_ok=True)

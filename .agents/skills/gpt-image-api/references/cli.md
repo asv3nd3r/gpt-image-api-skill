@@ -2,7 +2,16 @@
 
 Run `python -IB /path/to/gpt-image-api/scripts/image_gen.py` with the arguments below. Use Python 3.11 or newer. On Windows use `py -3` if needed. Install current Pillow in the same environment for live work and edit previews. A virtual environment with `python -m pip install --upgrade Pillow` works with isolated mode. No OpenAI SDK is required.
 
-Set `OPENAI_API_KEY` in the environment of the process that runs the agent, using a local secret manager or your shell. Restart the agent if it was running before setup. Do not put a key in TOML, a command line, chat or a repository. Each live job sends one HTTPS POST to api.openai.com. Organization access, account limits, network permission and API billing apply. No custom hosts, redirects, image downloads or automatic retries of paid calls.
+## Credentials
+
+Set `auth_source` at the top of `~/.config/gpt-image-api/config.toml`. A supplied `--config` replaces that file. Omitted settings use `"env"`. No automatic fallback occurs.
+
+- `"env"` reads `OPENAI_API_KEY` from the CLI process. Inject it via a secret manager. An agent launched before setup may need restarting.
+- `"keychain"` requires macOS. In Keychain Access, select login and press Command-N. Add a generic password named `gpt-image-api`, account `OPENAI_API_KEY`, with the API key as the password. Entries in Passwords do not work. The CLI calls `/usr/bin/security` once per live invocation, including batches. Allow once when prompted for your own request. Denial or a 120-second timeout stops the run.
+
+Use `python -IB scripts/image_gen.py auth check` from the installed folder to check local readability. It accepts `--config FILE`, may prompt for Keychain access and prints only the selected source and a success flag on success. No API, pricing, Pillow or image request is involved. A readable token may still be expired or unauthorized. Previews, presets and pricing never request credentials.
+
+Do not put a key in TOML, a command line, chat or a repository. Each live job sends one HTTPS POST to api.openai.com. Organization access, account limits, network permission and API billing apply. No custom hosts, redirects, image downloads or automatic retries of paid calls.
 
 ## Costs
 

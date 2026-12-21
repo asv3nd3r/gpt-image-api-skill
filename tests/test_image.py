@@ -193,6 +193,63 @@ class Cases(unittest.TestCase):
             self.reject(self.gen)
         self.assertNotIn("private", self.stream.getvalue())
 
+    def test_auth_env_default_and_bad_config(self):
+        with patch.object(cli.subprocess, "run") as lookup:
+            self.execute(["auth", "check"]).assert_not_called()
+            self.assertEqual(self.rows(), [{"source": "env", "readable": True}])
+            for value in ("", "one two", "a\nb"):
+                os.environ["OPENAI_API_KEY"] = value
+                self.reject(["auth", "check"])
+            self.pref.write_text('auth_source = "other"')
+            self.reject(["auth", "check"])
+            lookup.assert_not_called()
+        cli.pricing.prices.assert_not_called()
+
+    def test_keychain_check_and_live(self):
+        self.pref.write_text('auth_source = "keychain"')
+        with patch.object(cli.sys, "platform", "darwin"), patch.object(cli.subprocess, "run") as lookup:
+            lookup.return_value = cli.subprocess.CompletedProcess([], 0, b"synthetic-secret\n")
+            self.execute(self.gen + ["--dry-run"])
+            self.execute(["presets"])
+            lookup.assert_not_called()
+            self.execute(["auth", "check", "--config", str(self.pref)]).assert_not_called()
+            self.assertEqual(json.loads(self.stream.getvalue().splitlines()[-1]), {"source": "keychain", "readable": True})
+            cli.pricing.prices.assert_not_called()
+            lookup.assert_called_once()
+            command = lookup.call_args.args[0]
+            self.assertEqual(command[:-1], [
+                "/usr/bin/security", "find-generic-password", "-s", "gpt-image-api",
+                "-a", "OPENAI_API_KEY", "-w",
+            ])
+            self.assertEqual(Path(command[-1]), Path.home() / "Library/Keychains/login.keychain-db")
+            self.assertEqual(lookup.call_args.kwargs["env"], {})
+            lookup.reset_mock()
+            send = self.execute(self.gen, api(image()))
+            lookup.assert_called_once()
+            self.assertEqual(send.call_args.args[1], "synthetic-secret")
+            self.assertNotIn("auth_source", send.call_args.args[0].payload)
+            self.assertNotIn("synthetic-secret", self.stream.getvalue())
+            self.assertEqual(os.environ["OPENAI_API_KEY"], "test-local")
+
+    def test_keychain_failures_do_not_use_environment(self):
+        self.pref.write_text('auth_source = "keychain"')
+        with patch.object(cli.subprocess, "run") as lookup:
+            with patch.object(cli.sys, "platform", "linux"):
+                self.reject(["auth", "check"])
+                lookup.assert_not_called()
+            with patch.object(cli.sys, "platform", "darwin"):
+                for status, data in [(44, b""), (1, b"private"), (0, b""), (0, b"bad key"), (0, b"\xff")]:
+                    lookup.return_value = cli.subprocess.CompletedProcess([], status, data)
+                    self.reject(self.gen)
+                for error in (OSError("private"), cli.subprocess.TimeoutExpired("private", 120)):
+                    lookup.side_effect = error
+                    with self.assertRaises(cli.Problem) as caught:
+                        cli.run(["auth", "check"])
+                    self.assertNotIn("private", str(caught.exception))
+        cli.pricing.prices.assert_not_called()
+        self.assertFalse(self.out.parent.exists())
+        self.assertNotIn("private", self.stream.getvalue())
+
     def test_missing_key(self):
         os.environ.pop("OPENAI_API_KEY")
         self.reject(self.gen)

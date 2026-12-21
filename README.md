@@ -13,7 +13,7 @@ Run this in your project. Add `--global` for all projects.
 npx skills add asv3nd3r/gpt-image-api-skill --skill gpt-image-api --agent codex --copy
 ```
 
-**Requirements** · Python 3.11+ and a current [Pillow](https://pypi.org/project/pillow/) installation for image inspection. Use `python -m pip install --upgrade Pillow` in your active virtual environment. Set `OPENAI_API_KEY` before launching the agent for live generation. The bundled command talks to OpenAI directly and needs no SDK. You can preview generation settings offline without a key or Pillow.
+**Requirements** · Python 3.11+ and a current [Pillow](https://pypi.org/project/pillow/) installation for image inspection. Use `python -m pip install --upgrade Pillow` in your active virtual environment. For live calls, [choose environment or macOS Keychain](#credentials). The bundled command talks to OpenAI directly and needs no SDK. You can preview generation settings offline without a key or Pillow.
 
 **Installer** · [Skills CLI](https://github.com/vercel-labs/skills) 1.11.0 uses Node.js 22.20+ and npm. A manual copy or install ZIP works without Node.js.
 
@@ -46,9 +46,35 @@ Copy [the complete skill folder](.agents/skills/gpt-image-api) or extract the en
 
 **Upgrading from 0.1.0** · Move the old `gpt-image` folder outside your skills directory before installing. If you saved preferences, copy `~/.config/gpt-image/config.toml` to `~/.config/gpt-image-api/config.toml` without replacing existing settings. Leave the built-in `imagegen` intact.
 
-On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. Run `python -IB scripts/image_gen.py --version` from that folder to check for `0.3.0`.
+On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. Run `python -IB scripts/image_gen.py --version` from that folder to check for `0.4.0`.
 
 </details>
+
+## Credentials
+
+Previews and pricing work without credentials. For live images, choose one source. The CLI never switches sources after a failed lookup.
+
+**Environment (default)** · Existing installs, Linux, Windows and CI can keep using `OPENAI_API_KEY`. Inject it via your secret manager into the process running the CLI. Restart the agent if it needs to inherit a new variable. Child processes can inherit environment secrets.
+
+**macOS Keychain** · To keep the key out of the agent's environment, follow these steps.
+
+1. Open **Keychain Access** in Spotlight. If macOS offers Passwords, continue to Keychain Access. A website login saved in Passwords will not match this lookup.
+2. Select the **login** keychain and [press Command-N](https://support.apple.com/guide/keychain-access/kyca699a9058/mac) to add a password item. Enter `gpt-image-api` as the item name, `OPENAI_API_KEY` as the account and your API key in the password field. Click **Add**.
+3. Create `~/.config/gpt-image-api/config.toml` if needed. Add the line below at the top, before any table headers. Keep your other preferences. Only the source name belongs here.
+
+```toml
+auth_source = "keychain"
+```
+
+4. From the installed skill folder, run this local check with Python 3.11+. If prompted for access by `security`, [allow once](https://support.apple.com/guide/mac-help/kychn002/mac) for a request you started. A permanent grant to the utility can also apply to other callers.
+
+```sh
+python3 -IB scripts/image_gen.py auth check
+```
+
+Expect `{"source": "keychain", "readable": true}`. This reads the selected credential and checks for a nonempty printable token without spaces. It never prints the key, contacts OpenAI or verifies account access, billing or validity. A failed check exits with an error. Check the item type, login keychain, spelling and access permissions. To switch back, set `auth_source = "env"`.
+
+**Upgrading** · If you previously used a local Keychain patch, set `auth_source = "keychain"` before replacing the old skill. The same item works without re-entry. An explicit `--config` replaces the personal file, so include the setting there too.
 
 ## Choose a preset
 
@@ -101,7 +127,7 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 
 - The CLI sends the key, prompt and selected edit inputs, including embedded metadata, only to `https://api.openai.com`. Edits request `store=false`. No alternate API endpoints, image downloads, redirects or automatic retries of paid requests. Review [data controls](https://developers.openai.com/api/docs/guides/your-data) before sending sensitive material.
 - Price checks use a separate anonymous GET to `https://developers.openai.com/api/docs/pricing.md`. They include no credentials, prompts, images or token counts. Use `--offline-pricing` on a live command to skip this check. Image calls remain billable. A `--dry-run` makes no network requests.
-- Use environment secrets. The CLI never reads the clipboard. Prompts in command arguments may be visible to other local processes. Use `--prompt-file` for private text. Only `--save-prompt` writes a separate prompt record. Keep outputs, logs and metadata out of public repositories.
+- Keep credentials out of prompts and config files. The CLI never reads the clipboard. Prompts in command arguments may be visible to other local processes. Use `--prompt-file` for private text. Only `--save-prompt` writes a separate prompt record. Keep outputs, logs and metadata out of public repositories.
 - Still PNG, JPEG and WebP only. Maximum 10 outputs per run, 16 edit images, 14 MiB per file and 32 MiB combined. Jobs run sequentially. A batch stops on failure and preserves completed files. Existing destinations fail before payment. A collision during generation uses a numbered sibling.
 - The default output is `output/gpt-image-api/image.png`. Set `--out` for subsequent runs. A timeout can still incur charges. Check your usage before submitting again.
 
@@ -120,7 +146,7 @@ The last command writes `gpt-image-api-skill.zip` once in the current directory.
 With a sibling checkout of Skill Publisher, prepare the distribution in a fresh directory.
 
 ```sh
-python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.3.0 --out ../candidate
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.0 --out ../candidate
 ```
 
 Based on [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) under Apache-2.0. This independent adaptation keeps the image checks, output protection and batch planning approach, with Codex instructions, personal presets and a narrower OpenAI-only transport. See the [review and scope](REVIEW.md).

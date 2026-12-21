@@ -72,7 +72,14 @@ class Install(unittest.TestCase):
                         check=False,
                     )
 
-                self.assertEqual(command("--version").stdout.strip(), "0.3.0")
+                self.assertEqual(command("--version").stdout.strip(), "0.4.0")
+                self.assertEqual(command("auth", "check").returncode, 1)
+                env["OPENAI_API_KEY"] = "synthetic-credential"
+                check = command("auth", "check")
+                self.assertEqual(check.returncode, 0)
+                self.assertEqual(json.loads(check.stdout), {"source": "env", "readable": True})
+                self.assertEqual(check.stderr, "")
+                del env["OPENAI_API_KEY"]
                 prices = json.loads(command("pricing", "--offline").stdout)
                 self.assertEqual(prices["pricing"]["source"], "bundled")
                 self.assertEqual(prices["ttl_days"], 7)

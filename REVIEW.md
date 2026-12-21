@@ -1,6 +1,12 @@
 # Source and security review
 
-Reviewed on 2026-12-20 for 0.3.0. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
+The 0.3.0 review from 2026-12-20 is supplemented by the 0.4.0 credential review below. This is a review of source and tested behavior. It does not certify the remote service or every client configuration.
+
+## Credential handling in 0.4.0
+
+The CLI reads the configured source only for an explicit local check or a live run after preflight. The default remains the process environment. On macOS the optional Keychain lookup uses a fixed executable, service, account and login keychain path, an empty child environment and no shell. The password travels through a captured pipe into process memory. The CLI discards helper diagnostics and never exports the result. Other programs with permission to use the same Keychain item may still obtain it. Prefer one-time approval. Local access does not establish remote validity.
+
+Offline tests use synthetic credentials and mock the macOS helper. They cover missing entries, denied access, malformed data, timeout, unsupported platforms, no fallback and successful delivery to a simulated request. Historical dependency and scanner findings below apply to the earlier review.
 
 ## Provenance
 
