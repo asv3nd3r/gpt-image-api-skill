@@ -5,6 +5,8 @@
 
 Ask **Codex** for a photo, a transparent product cutout or a precise edit through the [OpenAI Images API](https://developers.openai.com/api/docs/guides/image-generation/). Save your preferences once. Each live request uses your own API billing and reports an estimated USD cost when usage is available. The built-in `imagegen` stays installed separately.
 
+[**Compare all four presets →**](https://asv3nd3r.github.io/gpt-image-api-skill/) · 12 original images, synchronized zoom, a blind test and estimated costs.
+
 ## Install
 
 Run this in your project. Add `--global` for all projects.
@@ -97,6 +99,20 @@ ratio = "9:16"
 Run `presets` to see the combined settings. [CLI examples and preferences](.agents/skills/gpt-image-api/references/cli.md) cover model choice, per-preset overrides, masks, compression, prompt files and JSONL batches.
 
 ## Example results
+
+[**Open the interactive benchmark**](https://asv3nd3r.github.io/gpt-image-api-skill/) · [Tokyo at night](https://asv3nd3r.github.io/gpt-image-api-skill/#tokyo) · [Watch engraving](https://asv3nd3r.github.io/gpt-image-api-skill/#watch) · [Cyrillic coffee label](https://asv3nd3r.github.io/gpt-image-api-skill/#coffee) · [Русская версия](https://asv3nd3r.github.io/gpt-image-api-skill/ru.html)
+
+| Draft | Standard | Pro | Ultra |
+|:---:|:---:|:---:|:---:|
+| [![Tokyo at night, Draft](docs/preview/tokyo-draft.webp)](https://asv3nd3r.github.io/gpt-image-api-skill/#tokyo) | [![Tokyo at night, Standard](docs/preview/tokyo-standard.webp)](https://asv3nd3r.github.io/gpt-image-api-skill/#tokyo) | [![Tokyo at night, Pro](docs/preview/tokyo-pro.webp)](https://asv3nd3r.github.io/gpt-image-api-skill/#tokyo) | [![Tokyo at night, Ultra](docs/preview/tokyo-ultra.webp)](https://asv3nd3r.github.io/gpt-image-api-skill/#tokyo) |
+| 1024 × 1024 | 2048 × 2048 | 2048 × 2048 | 2880 × 2880 |
+| ≈ $0.0446 | ≈ $0.1081 | ≈ $0.1914 | ≈ $0.7127 |
+
+Try **Crosswalk** at 4× to inspect taxi lights and road markings. Compare Standard and Pro at the same resolution, or hide the prices with **Blind test**. The thumbnails above link to the full comparison.
+
+GPT Image 2.6 Sunburst generated one independent image per preset with the same prompt for each scene. Composition varies. The 12 images cost an estimated **$3.17** based on returned token usage and Standard rates checked on 2026-12-21. Actual charges may differ.
+
+### Preview sizes offline
 
 A 16:9 Pro plan has 2,359,296 pixels. Ultra has 8,294,400 pixels, about 3.52 times as many. Pixel count measures output size. For detail or cost comparisons, inspect the image and API usage from each request. Reproduce the measurements offline from the repository root.
 
