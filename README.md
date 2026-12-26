@@ -49,7 +49,7 @@ Copy [the complete skill folder](.agents/skills/gpt-image-api) or extract the en
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `~/.claude/skills/` | `/gpt-image-api` |
 | [Antigravity](https://antigravity.google/docs/skills) | `.agents/skills/` | `~/.gemini/config/skills/` | `/gpt-image-api` in CLI |
 
-**Release 0.4.2** · This release updates the guides and CI. The seven installed files and ZIP are identical to those in 0.4.0 and 0.4.1. The helper’s `--version` output remains `0.4.0`. If either release is installed, you can use these guides immediately. To verify a download, compare its SHA-256 with `SHA256SUMS` on the [release page](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.2).
+**Release 0.4.3** · All seven installed files are unchanged since 0.4.0. If you have 0.4.0, 0.4.1 or 0.4.2, you can keep your installation. The CLI still reports 0.4.0. To verify a download, compare its SHA-256 with `SHA256SUMS` on the [release page](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.3).
 
 **Upgrading from 0.1.0** · Move the old `gpt-image` folder outside your skills directory before installing. If you saved preferences, copy `~/.config/gpt-image/config.toml` to `~/.config/gpt-image-api/config.toml` without replacing existing settings. Leave the built-in `imagegen` intact.
 
@@ -265,7 +265,9 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 
 ## Development
 
-With Pillow installed, run the offline tests and repeatable ZIP build check. The test suite uses synthetic images, replaces the network transport and exercises fresh directory and archive installs. CI needs no OpenAI credentials. The [Linux job](.github/workflows/offline.yml) also checks the paired guides with [Skill Publisher 0.7.2](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.7.2).
+The install ZIP now stores files without compression (`ZIP_STORED`). The download is larger and has a new SHA-256. The `Compare ZIP SHA-256` job requires byte-identical archives from Ubuntu, macOS and Windows.
+
+With Pillow installed, run the offline tests and repeatable ZIP build check. The test suite uses synthetic images, replaces the network transport and exercises fresh directory and archive installs. CI needs no OpenAI credentials. The [Linux job](.github/workflows/offline.yml) also checks the paired guides with [Skill Publisher 0.8.0](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.8.0).
 
 ```sh
 python -IB -m unittest discover -s tests -v
@@ -275,14 +277,14 @@ python -IB tools/build_zip.py
 
 The last command writes `gpt-image-api-skill.zip` once in the current directory. It includes the seven installation files under `gpt-image-api/`. Use [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) with `--client codex --asset gpt-image-api-skill.zip` for manifest and release checks.
 
-From this repository’s root, with a sibling checkout of Skill Publisher 0.7.2, audit both guides and prepare the documentation release in a new directory.
+From this repository’s root, with a sibling checkout of Skill Publisher 0.8.0, audit both guides and prepare the release in a new directory.
 
 ```sh
 python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py audit . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip
-python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.2 --out ../candidate
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.3 --out ../candidate
 ```
 
-For a rebuild after tagging, check out `v0.4.2` and append `--rebuild --tag v0.4.2` to the second command. For future releases update the version and changelog. Check the ZIP, manifest, reviewed evidence and CI with `audit --gate --require-bilingual` before publishing. The installation test checks the helper version separately.
+For a rebuild after tagging, check out `v0.4.3` and append `--rebuild --tag v0.4.3` to the second command. For future releases update the version and changelog. Check the ZIP, manifest, reviewed evidence and CI with `audit --gate --require-bilingual` before publishing. The installation test checks the helper version separately.
 
 Based on [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) under Apache-2.0. This independent adaptation keeps the image checks, output protection and batch planning approach, with Codex instructions, personal presets and a narrower OpenAI-only transport. See the [review and scope](REVIEW.md).
 

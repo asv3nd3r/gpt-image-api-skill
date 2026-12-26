@@ -1,10 +1,10 @@
-"""Build the same install distribution as Skill Publisher 0.6.0."""
+"""Build the same install distribution as Skill Publisher 0.8.0."""
 
 import argparse
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / ".agents" / "skills" / "gpt-image-api"
@@ -43,7 +43,7 @@ def build():
             member.create_system = 3
             executable = name.startswith("scripts/") and body.startswith(b"#!")
             member.external_attr = (0o100755 if executable else 0o100644) << 16
-            out.writestr(member, body, compress_type=ZIP_DEFLATED, compresslevel=9)
+            out.writestr(member, body, compress_type=ZIP_STORED)
     return buffer.getvalue()
 
 

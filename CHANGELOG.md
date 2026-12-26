@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 · 2026-12-26
+
+- Use `ZIP_STORED` for the install archive. The ZIP is larger and has a new checksum. Installed files are identical to 0.4.2.
+- Compare ZIP SHA-256 across Ubuntu, macOS and Windows. Fail the comparison for missing, malformed or different hashes.
+- Pin the bilingual guide check to Skill Publisher 0.8.0.
+
 ## 0.4.2 · 2026-12-26
 
 - Show how to plan two JSONL jobs offline with `--out-dir` and distinguish it from `--out` for single jobs in both guides.

@@ -49,7 +49,7 @@ npx skills add asv3nd3r/gpt-image-api-skill --skill gpt-image-api --agent codex 
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `~/.claude/skills/` | `/gpt-image-api` |
 | [Antigravity](https://antigravity.google/docs/skills) | `.agents/skills/` | `~/.gemini/config/skills/` | `/gpt-image-api` в CLI |
 
-**Выпуск 0.4.2** · Обновлены руководства и проверки CI. Все семь устанавливаемых файлов и ZIP совпадают с версиями 0.4.0 и 0.4.1. Команда `--version` по-прежнему показывает версию скрипта `0.4.0`. Если у вас уже стоит одна из этих версий, можно сразу пользоваться новой инструкцией. Для проверки загрузки сравните SHA-256 архива с файлом `SHA256SUMS` на [странице релиза](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.2).
+**Выпуск 0.4.3** · Семь установочных файлов не менялись с версии 0.4.0. Если у вас уже установлена 0.4.0, 0.4.1 или 0.4.2, переустановка не нужна. Команда `--version` по-прежнему показывает 0.4.0. Для проверки загрузки сравните SHA-256 архива с файлом `SHA256SUMS` на [странице релиза](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.3).
 
 **Обновление с 0.1.0** · Перед установкой перенесите старую папку `gpt-image` за пределы каталога скиллов. Если вы сохраняли свои настройки, скопируйте `~/.config/gpt-image/config.toml` в `~/.config/gpt-image-api/config.toml`, сохранив существующие параметры. Оставьте встроенный `imagegen` на месте.
 
@@ -265,7 +265,9 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 
 ## Разработка
 
-Установите Pillow и выполните офлайн-тесты и проверку повторяемости сборки ZIP. Тесты используют синтетические изображения, подменяют сетевой транспорт и проверяют установку из папки и архива. Для CI не нужны ключи OpenAI. [Задание Linux](.github/workflows/offline.yml) также проверяет оба руководства через [Skill Publisher 0.7.2](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.7.2).
+Установочный ZIP теперь хранит файлы без сжатия (`ZIP_STORED`). Архив стал больше, а его SHA-256 изменился. Задание `Compare ZIP SHA-256` проверяет, что Ubuntu, macOS и Windows собрали побайтово одинаковые архивы.
+
+Установите Pillow и выполните офлайн-тесты и проверку повторяемости сборки ZIP. Тесты используют синтетические изображения, подменяют сетевой транспорт и проверяют установку из папки и архива. Для CI не нужны ключи OpenAI. [Задание Linux](.github/workflows/offline.yml) также проверяет оба руководства через [Skill Publisher 0.8.0](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.8.0).
 
 ```sh
 python -IB -m unittest discover -s tests -v
@@ -275,14 +277,14 @@ python -IB tools/build_zip.py
 
 Последняя команда создаёт `gpt-image-api-skill.zip` без перезаписи. Внутри папки `gpt-image-api/` находятся семь файлов. Для проверки манифеста и готовности релиза используйте [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) с `--client codex --asset gpt-image-api-skill.zip`.
 
-Из корня репозитория можно проверить оба руководства и собрать выпуск документации в новой папке. Команды предполагают, что рядом находится клон Skill Publisher 0.7.2.
+Из корня репозитория можно проверить оба руководства и подготовить выпуск в новой папке. Команды предполагают, что рядом находится клон Skill Publisher 0.8.0.
 
 ```sh
 python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py audit . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip
-python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.2 --out ../candidate
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.3 --out ../candidate
 ```
 
-Для повторной сборки после выпуска перейдите на тег `v0.4.2` и добавьте `--rebuild --tag v0.4.2` ко второй команде. Для следующих выпусков обновите версию и историю изменений. Перед публикацией проверьте ZIP, манифест, подтверждённые результаты и CI через `audit --gate --require-bilingual`. Установочный тест отдельно проверяет версию скрипта.
+Для повторной сборки после выпуска перейдите на тег `v0.4.3` и добавьте `--rebuild --tag v0.4.3` ко второй команде. Для следующих выпусков обновите версию и историю изменений. Перед публикацией проверьте ZIP, манифест, подтверждённые результаты и CI через `audit --gate --require-bilingual`. Установочный тест отдельно проверяет версию скрипта.
 
 Основано на [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) под лицензией Apache-2.0. Независимая адаптация сохраняет проверки изображений, защиту выходных файлов и планирование серий. Добавлены инструкции для Codex, личные профили и сетевой обмен только с OpenAI. Подробнее в [обзоре изменений](REVIEW.md).
 
