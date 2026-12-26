@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 · 2026-12-26
+
+- On Ubuntu, check both guides and compare the install ZIP byte for byte with a fresh build by Skill Publisher 0.8.1.
+- Give each build a distinct output key. Require a successful matrix and matching SHA-256 values. Identify missing or malformed digests by build.
+- Keep the install ZIP identical to 0.4.3.
+
 ## 0.4.3 · 2026-12-26
 
 - Use `ZIP_STORED` for the install archive. The ZIP is larger and has a new checksum. Installed files are identical to 0.4.2.

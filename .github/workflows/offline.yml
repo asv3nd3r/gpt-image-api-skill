@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   test:
+    name: test (${{ matrix.os }})
     outputs:
       linux: ${{ steps.zip.outputs.linux }}
       macos: ${{ steps.zip.outputs.macos }}
@@ -18,7 +19,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-26-intel]
+        include:
+          - os: ubuntu-latest
+            slot: linux
+          - os: windows-latest
+            slot: windows
+          - os: macos-26-intel
+            slot: macos
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -28,18 +35,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.os == 'ubuntu-latest' && '3.11' || '3.14' }}
-      - name: Check both READMEs with Skill Publisher 0.8.0
-        if: runner.os == 'Linux'
-        shell: bash
-        env:
-          PUBLISHER_COMMIT: 2a2bf1acccd4c4defe244158345cdd07050e5330
-        run: |
-          publisher="$(mktemp -d "$RUNNER_TEMP/skill-publisher.XXXXXXXX")"
-          git init -q "$publisher"
-          git -C "$publisher" fetch --no-tags --depth=1 https://github.com/asv3nd3r/skill-publisher.git "$PUBLISHER_COMMIT"
-          git -C "$publisher" checkout --detach "$PUBLISHER_COMMIT"
-          test "$(git -C "$publisher" rev-parse HEAD)" = "$PUBLISHER_COMMIT"
-          python -IB "$publisher/.agents/skills/skill-publisher/scripts/publish.py" audit . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip
       - name: Install Pillow from a wheel
         run: "python -m pip install --only-binary=:all: Pillow==13.0.0"
       - name: Run offline behavior and installation tests
@@ -48,11 +43,25 @@ jobs:
         run: python -IB tools/build_zip.py --check
       - name: Write the install ZIP
         run: python -IB tools/build_zip.py
+      - name: Check both READMEs and the ZIP with Skill Publisher 0.8.1
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PUBLISHER_COMMIT: bdd486cced63e7ffcadf911e141175de992e542e
+        run: |
+          publisher="$(mktemp -d "$RUNNER_TEMP/skill-publisher.XXXXXXXX")"
+          git init -q "$publisher"
+          git -C "$publisher" fetch --no-tags --depth=1 https://github.com/asv3nd3r/skill-publisher.git "$PUBLISHER_COMMIT"
+          git -C "$publisher" checkout --detach "$PUBLISHER_COMMIT"
+          test "$(git -C "$publisher" rev-parse HEAD)" = "$PUBLISHER_COMMIT"
+          python -IB "$publisher/.agents/skills/skill-publisher/scripts/publish.py" audit . \
+            --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill \
+            --client codex --asset gpt-image-api-skill.zip --zip gpt-image-api-skill.zip --require-canonical
       - name: Record the install ZIP digest
         id: zip
         shell: bash
         env:
-          SLOT: ${{ runner.os }}
+          SLOT: ${{ matrix.slot }}
         run: |
           python -IB - <<'PYTHON'
           import hashlib, os, zipfile
@@ -63,18 +72,20 @@ jobs:
                   raise SystemExit("Expected a nonempty ZIP_STORED package")
           digest = hashlib.sha256(archive.read_bytes()).hexdigest()
           print("ZIP SHA-256", digest)
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              print(os.environ["SLOT"].lower() + "=" + digest, file=out)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8", newline="\n") as out:
+              print(os.environ["SLOT"] + "=" + digest, file=out)
           PYTHON
 
   compare:
     name: Compare ZIP SHA-256
     needs: test
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - name: Require the same SHA-256 from every build
         env:
+          BUILD_RESULT: ${{ needs.test.result }}
           LINUX_SHA: ${{ needs.test.outputs.linux }}
           MACOS_SHA: ${{ needs.test.outputs.macos }}
           WINDOWS_SHA: ${{ needs.test.outputs.windows }}
@@ -82,8 +93,16 @@ jobs:
           python3 -I - <<'PYTHON'
           import os, re
           hashes = {key: os.environ[key] for key in ("LINUX_SHA", "MACOS_SHA", "WINDOWS_SHA")}
-          if not all(re.fullmatch("[0-9a-f]{64}", value) for value in hashes.values()):
-              raise SystemExit("Missing or invalid ZIP digest")
+          errors = []
+          if os.environ["BUILD_RESULT"] != "success":
+              errors.append("Build matrix did not succeed")
+          for key, value in hashes.items():
+              if not value:
+                  errors.append(f"{key}: missing ZIP digest")
+              elif not re.fullmatch("[0-9a-f]{64}", value):
+                  errors.append(f"{key}: invalid ZIP digest")
+          if errors:
+              raise SystemExit("\n".join(errors))
           if len(set(hashes.values())) != 1:
               raise SystemExit(f"ZIP digest mismatch: {hashes}")
           print("ZIP parity PASS", hashes["LINUX_SHA"])

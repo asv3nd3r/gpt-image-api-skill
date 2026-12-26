@@ -1,4 +1,4 @@
-"""Build the same install distribution as Skill Publisher 0.8.0."""
+"""Build the same install distribution as Skill Publisher."""
 
 import argparse
 from hashlib import sha256
