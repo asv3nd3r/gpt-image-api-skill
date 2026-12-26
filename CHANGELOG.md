@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 · 2026-12-26
+
+- Show how to plan two JSONL jobs offline with `--out-dir` and distinguish it from `--out` for single jobs in both guides.
+- Pin the Linux README audit to Skill Publisher 0.7.2 and verify the checked-out commit.
+- Keep the installed files and ZIP identical to 0.4.1. The CLI still reports 0.4.0.
+
 ## 0.4.1 · 2026-12-26
 
 - Add matching English and Russian guides with language links, an offline first request, 14 prompts and five follow-up conversations per language.

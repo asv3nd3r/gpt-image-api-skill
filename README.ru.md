@@ -49,7 +49,7 @@ npx skills add asv3nd3r/gpt-image-api-skill --skill gpt-image-api --agent codex 
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `~/.claude/skills/` | `/gpt-image-api` |
 | [Antigravity](https://antigravity.google/docs/skills) | `.agents/skills/` | `~/.gemini/config/skills/` | `/gpt-image-api` в CLI |
 
-**Выпуск 0.4.1** · Обновлены руководства и проверки CI. Все семь устанавливаемых файлов и ZIP совпадают с 0.4.0. Команда `--version` по-прежнему показывает версию скрипта `0.4.0`. Если у вас уже стоит эта версия, можно сразу пользоваться новой инструкцией. Для проверки загрузки сравните SHA-256 архива с файлом `SHA256SUMS` на [странице релиза](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.1).
+**Выпуск 0.4.2** · Обновлены руководства и проверки CI. Все семь устанавливаемых файлов и ZIP совпадают с версиями 0.4.0 и 0.4.1. Команда `--version` по-прежнему показывает версию скрипта `0.4.0`. Если у вас уже стоит одна из этих версий, можно сразу пользоваться новой инструкцией. Для проверки загрузки сравните SHA-256 архива с файлом `SHA256SUMS` на [странице релиза](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.2).
 
 **Обновление с 0.1.0** · Перед установкой перенесите старую папку `gpt-image` за пределы каталога скиллов. Если вы сохраняли свои настройки, скопируйте `~/.config/gpt-image/config.toml` в `~/.config/gpt-image-api/config.toml`, сохранив существующие параметры. Оставьте встроенный `imagegen` на месте.
 
@@ -197,6 +197,23 @@ ratio = "9:16"
 
 Команда `presets` покажет итоговые настройки. В [справочнике CLI](.agents/skills/gpt-image-api/references/cli.md) описаны выбор модели, переопределение профилей, маски, сжатие, запросы из файлов и серии JSONL.
 
+### Как проверить серию без обращения к API
+
+Для одиночного задания `generate` или `edit` имя файла задаёт `--out`. Для `generate-batch` обязательна папка `--out-dir`. В каждой строке можно задать имя файла в этой папке через поле `out`.
+
+В доступной для записи копии установленного скилла сохраните эти две строки в файл `jobs.jsonl` в кодировке UTF-8. Выберите свободные имена выходных файлов.
+
+```jsonl
+{"prompt":"Blue ceramic camera","out":"blue"}
+{"prompt":"Red ceramic camera","out":"red"}
+```
+
+```sh
+python -IB scripts/image_gen.py generate-batch --input jobs.jsonl --out-dir batch --format png --dry-run
+```
+
+В двух планах появятся пути `batch/blue.png` и `batch/red.png`. Команда проверит пути без создания изображений и обращения к API. Для следующей серии выберите новую папку, чтобы имена не пересекались.
+
 ## Примеры результатов
 
 [**Открыть интерактивное сравнение**](https://asv3nd3r.github.io/gpt-image-api-skill/ru.html) · [Ночной Токио](https://asv3nd3r.github.io/gpt-image-api-skill/ru.html#tokyo) · [Гравировка на часах](https://asv3nd3r.github.io/gpt-image-api-skill/ru.html#watch) · [Этикетка кофе с кириллицей](https://asv3nd3r.github.io/gpt-image-api-skill/ru.html#coffee) · [English](https://asv3nd3r.github.io/gpt-image-api-skill/)
@@ -244,11 +261,11 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 - Цены проверяются отдельным анонимным GET-запросом к `https://developers.openai.com/api/docs/pricing.md`. Ключи, тексты запросов, картинки и число токенов туда не передаются. Флаг `--offline-pricing` отключает проверку цен. Сам запрос изображения остаётся платным. В режиме `--dry-run` скрипт не обращается к сети.
 - Не помещайте ключи в запросы и файлы настроек. Скрипт не читает буфер обмена. Аргументы команды могут видеть другие локальные процессы. Для приватного текста используйте `--prompt-file`. Отдельная запись запроса сохраняется только с `--save-prompt`. Не публикуйте результаты, логи и метаданные в открытых репозиториях без проверки.
 - Поддерживаются статичные PNG, JPEG и WebP. Максимум 10 результатов за запуск, до 16 изображений для правки, 14 МиБ на файл и 32 МиБ суммарно. Задания выполняются последовательно. При ошибке серия останавливается, готовые файлы сохраняются. Если целевой файл уже есть, скрипт остановится до оплаты. Если имя занято во время генерации, копия получит номер.
-- Исходный путь — `output/gpt-image-api/image.png`. При повторных запусках укажите `--out`. Даже если время ожидания истекло, запрос может быть оплачен. Проверьте расход перед повтором.
+- Исходный путь — `output/gpt-image-api/image.png`. Для нового одиночного задания укажите свободное имя через `--out`. Для серии нужен `--out-dir`. Даже если время ожидания истекло, запрос может быть оплачен. Проверьте расход перед повтором.
 
 ## Разработка
 
-Установите Pillow и выполните офлайн-тесты и проверку повторяемости сборки ZIP. Тесты используют синтетические изображения, подменяют сетевой транспорт и проверяют установку из папки и архива. Для CI не нужны ключи OpenAI. [Задание Linux](.github/workflows/offline.yml) также проверяет оба руководства через [Skill Publisher 0.7.1](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.7.1).
+Установите Pillow и выполните офлайн-тесты и проверку повторяемости сборки ZIP. Тесты используют синтетические изображения, подменяют сетевой транспорт и проверяют установку из папки и архива. Для CI не нужны ключи OpenAI. [Задание Linux](.github/workflows/offline.yml) также проверяет оба руководства через [Skill Publisher 0.7.2](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.7.2).
 
 ```sh
 python -IB -m unittest discover -s tests -v
@@ -258,14 +275,14 @@ python -IB tools/build_zip.py
 
 Последняя команда создаёт `gpt-image-api-skill.zip` без перезаписи. Внутри папки `gpt-image-api/` находятся семь файлов. Для проверки манифеста и готовности релиза используйте [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) с `--client codex --asset gpt-image-api-skill.zip`.
 
-Из корня репозитория можно проверить оба руководства и собрать выпуск документации в новой папке. Команды предполагают, что рядом находится клон Skill Publisher 0.7.1.
+Из корня репозитория можно проверить оба руководства и собрать выпуск документации в новой папке. Команды предполагают, что рядом находится клон Skill Publisher 0.7.2.
 
 ```sh
 python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py audit . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip
-python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.1 --out ../candidate
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.2 --out ../candidate
 ```
 
-Для повторной сборки после выпуска перейдите на тег `v0.4.1` и добавьте `--rebuild --tag v0.4.1` ко второй команде. Для следующих выпусков обновите версию и историю изменений. Перед публикацией проверьте ZIP, манифест, подтверждённые результаты и CI через `audit --gate --require-bilingual`. Установочный тест отдельно проверяет версию скрипта.
+Для повторной сборки после выпуска перейдите на тег `v0.4.2` и добавьте `--rebuild --tag v0.4.2` ко второй команде. Для следующих выпусков обновите версию и историю изменений. Перед публикацией проверьте ZIP, манифест, подтверждённые результаты и CI через `audit --gate --require-bilingual`. Установочный тест отдельно проверяет версию скрипта.
 
 Основано на [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) под лицензией Apache-2.0. Независимая адаптация сохраняет проверки изображений, защиту выходных файлов и планирование серий. Добавлены инструкции для Codex, личные профили и сетевой обмен только с OpenAI. Подробнее в [обзоре изменений](REVIEW.md).
 

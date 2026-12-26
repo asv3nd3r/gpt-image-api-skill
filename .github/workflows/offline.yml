@@ -24,16 +24,17 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.os == 'ubuntu-latest' && '3.11' || '3.14' }}
-      - name: Check both READMEs with Skill Publisher 0.7.1
+      - name: Check both READMEs with Skill Publisher 0.7.2
         if: runner.os == 'Linux'
         shell: bash
         env:
-          PUBLISHER_COMMIT: 381459d412d6c2eacee2eb3c4fbc0b19636e2452
+          PUBLISHER_COMMIT: 39e3ace76c92a5cad143320d337b2da42764c91b
         run: |
-          publisher="$RUNNER_TEMP/skill-publisher"
+          publisher="$(mktemp -d "$RUNNER_TEMP/skill-publisher.XXXXXXXX")"
           git init -q "$publisher"
           git -C "$publisher" fetch --no-tags --depth=1 https://github.com/asv3nd3r/skill-publisher.git "$PUBLISHER_COMMIT"
           git -C "$publisher" checkout --detach "$PUBLISHER_COMMIT"
+          test "$(git -C "$publisher" rev-parse HEAD)" = "$PUBLISHER_COMMIT"
           python -IB "$publisher/.agents/skills/skill-publisher/scripts/publish.py" audit . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip
       - name: Install Pillow from a wheel
         run: "python -m pip install --only-binary=:all: Pillow==13.0.0"
