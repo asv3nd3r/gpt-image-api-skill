@@ -201,7 +201,7 @@ ratio = "9:16"
 
 Для одиночного задания `generate` или `edit` имя файла задаёт `--out`. Для `generate-batch` обязательна папка `--out-dir`. В каждой строке можно задать имя файла в этой папке через поле `out`.
 
-В доступной для записи копии установленного скилла сохраните эти две строки в файл `jobs.jsonl` в кодировке UTF-8. Выберите свободные имена выходных файлов.
+Сохраните эти две строки в файл `jobs.jsonl` в кодировке UTF-8 в корне проекта. После установки в проект выполните команду из того же каталога. При глобальной установке подставьте полный путь к `image_gen.py`. Выберите свободные имена выходных файлов.
 
 ```jsonl
 {"prompt":"Blue ceramic camera","out":"blue"}
@@ -209,7 +209,7 @@ ratio = "9:16"
 ```
 
 ```sh
-python -IB scripts/image_gen.py generate-batch --input jobs.jsonl --out-dir batch --format png --dry-run
+python -IB .agents/skills/gpt-image-api/scripts/image_gen.py generate-batch --input jobs.jsonl --out-dir batch --format png --dry-run
 ```
 
 В двух планах появятся пути `batch/blue.png` и `batch/red.png`. Команда проверит пути без создания изображений и обращения к API. Для следующей серии выберите новую папку, чтобы имена не пересекались.

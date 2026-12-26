@@ -201,7 +201,7 @@ Run `presets` to see the combined settings. [CLI examples and preferences](.agen
 
 For a single `generate` or `edit` job, `--out` sets the output name. For `generate-batch`, use the required `--out-dir` to select a folder. Each optional `out` field names a file inside it.
 
-In a writable copy of the installed skill, save these two lines as `jobs.jsonl` in UTF-8. Choose unused output names.
+Save these two lines as `jobs.jsonl` (UTF-8) in your project root. Run the command there after a project install. For a global install, substitute the full path to `image_gen.py`. Choose unused output names.
 
 ```jsonl
 {"prompt":"Blue ceramic camera","out":"blue"}
@@ -209,7 +209,7 @@ In a writable copy of the installed skill, save these two lines as `jobs.jsonl` 
 ```
 
 ```sh
-python -IB scripts/image_gen.py generate-batch --input jobs.jsonl --out-dir batch --format png --dry-run
+python -IB .agents/skills/gpt-image-api/scripts/image_gen.py generate-batch --input jobs.jsonl --out-dir batch --format png --dry-run
 ```
 
 Expect two plans for `batch/blue.png` and `batch/red.png`. The dry run checks the paths without writing images or calling the API. For a second batch, choose a fresh directory to avoid collisions.
