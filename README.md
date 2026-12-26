@@ -59,7 +59,7 @@ On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, pres
 
 ## First request
 
-Open a new Codex chat in the project. This example needs Python 3.11+ and no API key or input file.
+Start a new Codex chat in a writable project folder. Even a dry run checks write access to the intended destination. If the CLI reports `Output directory is unavailable`, choose a writable folder and an unused filename. This example needs Python 3.11+ and no API key or input file.
 
 ```text
 Use $gpt-image-api to plan one Ultra PNG of a blue ceramic camera for a 16:9 thumbnail. Run only a dry run. Show the size, quality and output path. Do not generate an image.
