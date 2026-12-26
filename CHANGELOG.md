@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 · 2026-12-26
+
+- Add matching English and Russian guides with language links, an offline first request, 14 prompts and five follow-up conversations per language.
+- Keep the interactive preset comparison and its four previews. Separate offline planning from paid requests and explain usage estimates.
+- Check both guides in the Linux CI job with Skill Publisher 0.7.1.
+- Documentation release only. All seven installed files, the CLI version (0.4.0) and the install ZIP are unchanged.
+
 ## 0.4.0 · 2026-12-21
 
 - Select macOS login Keychain with `auth_source = "keychain"` in personal settings. Existing users and CI keep the `env` default. A failed lookup never switches accounts.

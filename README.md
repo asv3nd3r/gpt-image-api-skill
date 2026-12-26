@@ -1,11 +1,15 @@
+**English** · [Русский](README.ru.md)
+
 # GPT Image API Skill for AI Agents
 
 [![Apache 2.0 License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Offline tests](https://github.com/asv3nd3r/gpt-image-api-skill/actions/workflows/offline.yml/badge.svg?branch=main)](https://github.com/asv3nd3r/gpt-image-api-skill/actions/workflows/offline.yml)
 
-Ask **Codex** for a photo, a transparent product cutout or a precise edit through the [OpenAI Images API](https://developers.openai.com/api/docs/guides/image-generation/). Save your preferences once. Each live request uses your own API billing and reports an estimated USD cost when usage is available. The built-in `imagegen` stays installed separately.
+Ask **Codex** for a photo, a transparent product cutout or a precise edit through the [OpenAI Images API](https://developers.openai.com/api/docs/guides/image-generation/). Save your preferences once. Each live request uses your own API billing and reports an estimated USD cost when usage is available. The built-in `imagegen` stays installed separately. **Use `--dry-run` to preview settings without sending an image request.**
 
 [**Compare all four presets →**](https://asv3nd3r.github.io/gpt-image-api-skill/) · 12 original images, synchronized zoom, a blind test and estimated costs.
+
+[Install](#install) · [First request](#first-request) · [What to ask](#what-to-ask) · [Follow-up questions](#follow-up-questions) · [Credentials](#credentials) · [Results](#example-results)
 
 ## Install
 
@@ -15,11 +19,14 @@ Run this in your project. Add `--global` for all projects.
 npx skills add asv3nd3r/gpt-image-api-skill --skill gpt-image-api --agent codex --copy
 ```
 
-**Requirements** · Python 3.11+ and a current [Pillow](https://pypi.org/project/pillow/) installation for image inspection. Use `python -m pip install --upgrade Pillow` in your active virtual environment. For live calls, [choose environment or macOS Keychain](#credentials). The bundled command talks to OpenAI directly and needs no SDK. You can preview generation settings offline without a key or Pillow.
+[Download the install ZIP](https://github.com/asv3nd3r/gpt-image-api-skill/releases/latest/download/gpt-image-api-skill.zip) · [Release notes](CHANGELOG.md)
+
+**Requirements** · Python 3.11+ and a current [Pillow](https://pypi.org/project/pillow/) installation for live requests, image inspection and edit previews. Use `python -m pip install --upgrade Pillow` in your active virtual environment. For live calls, [choose environment or macOS Keychain](#credentials). The bundled command talks to OpenAI directly and needs no SDK. You can preview generation settings offline without a key or Pillow.
 
 **Installer** · [Skills CLI](https://github.com/vercel-labs/skills) 1.11.0 uses Node.js 22.20+ and npm. A manual copy or install ZIP works without Node.js.
 
-Or paste this into your agent.
+<details>
+<summary>Ask your agent to install it in this project</summary>
 
 ```text
 Install https://github.com/asv3nd3r/gpt-image-api-skill for this project.
@@ -29,11 +36,7 @@ From the installed folder run python -IB scripts/image_gen.py presets.
 Do not read API keys or make a paid request.
 ```
 
-Try a preview first.
-
-> Use $gpt-image-api to plan an ultra-wide photo of a blue ceramic camera for a 16:9 video thumbnail. Show the Ultra settings without generating an image.
-
-Expect one 3840×2160 PNG at `max` quality with the original preferences. For an actual image, ask for the same picture through GPT Image and specify a fresh output name.
+</details>
 
 <details>
 <summary>Manual installation, other clients and upgrades</summary>
@@ -46,11 +49,107 @@ Copy [the complete skill folder](.agents/skills/gpt-image-api) or extract the en
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | `~/.claude/skills/` | `/gpt-image-api` |
 | [Antigravity](https://antigravity.google/docs/skills) | `.agents/skills/` | `~/.gemini/config/skills/` | `/gpt-image-api` in CLI |
 
+**Release 0.4.1** · This release updates the guides and CI. The seven installed files and ZIP are identical to 0.4.0. The helper’s `--version` output remains `0.4.0`. If you have that version, you can use these guides immediately. To verify a download, compare its SHA-256 with `SHA256SUMS` on the [release page](https://github.com/asv3nd3r/gpt-image-api-skill/releases/tag/v0.4.1).
+
 **Upgrading from 0.1.0** · Move the old `gpt-image` folder outside your skills directory before installing. If you saved preferences, copy `~/.config/gpt-image/config.toml` to `~/.config/gpt-image-api/config.toml` without replacing existing settings. Leave the built-in `imagegen` intact.
 
-On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. Run `python -IB scripts/image_gen.py --version` from that folder to check for `0.4.0`.
+On Windows, `~` means your user profile. Use `py -3` if needed. To upgrade, preserve any local changes outside the installation, replace the entire folder and start a new chat. From that folder run `python -IB scripts/image_gen.py presets` to inspect the effective settings offline.
 
 </details>
+
+## First request
+
+Open a new Codex chat in the project. This example needs Python 3.11+ and no API key or input file.
+
+```text
+Use $gpt-image-api to plan one Ultra PNG of a blue ceramic camera for a 16:9 thumbnail. Run only a dry run. Show the size, quality and output path. Do not generate an image.
+```
+
+With the bundled settings, expect a plan for **3840×2160**, `max` quality and `output/gpt-image-api/image.png`. A fresh output path may differ. No image is written, no API call is made and no usage is incurred. A dry run shows the intended settings. It cannot predict the final token count.
+
+## What to ask
+
+Replace the filenames with your own. Use only images you have permission to send. Mention GPT Image explicitly to select this skill.
+
+### Plan and check offline
+
+| Goal | Prompt |
+|---|---|
+| Compare presets | Use GPT Image to compare Draft, Standard, Pro and Ultra for a 16:9 cover. Show planned sizes and quality only. |
+| Check a print size | Ask GPT Image to validate a 1536×1024 poster plan offline. Show the output path without generating it. |
+| Inspect preferences | Show my effective GPT Image presets and default format. Leave my settings unchanged. |
+| Plan a batch | Run a GPT Image dry run on `jobs.jsonl`. List the output names and total image count before any paid request. |
+| Review rates | Show the locally available GPT Image rates and their date. Stay offline. |
+| Reprice saved usage | Use GPT Image to price the saved generation usage in `usage.json` offline for `gpt-image-2.6-sunburst`. Flag any missing data. |
+
+### Generate or edit with the paid API
+
+**These requests can incur charges.** For a preview, add “Dry run only. Do not send an image request.”
+
+| Goal | Prompt |
+|---|---|
+| Try concepts | Use GPT Image Draft for three variations of a blue ceramic camera on peach paper. Keep the lighting soft. |
+| Design a cover | Use GPT Image Ultra for a 16:9 cover of Tokyo at night. Leave the left third dark for a title. |
+| Keep lettering | Use GPT Image Pro for a square coffee label. Keep the exact Cyrillic text “СЕВЕР” and check the spelling. |
+| Cut out a product | Use GPT Image to edit `bottle.png`. Save a transparent PNG and verify the alpha channel. |
+| Edit one detail | Use GPT Image to change only the glaze in `cup.png` to red. Use `mask.png` and keep the rim and background intact. |
+| Combine references | Use GPT Image to edit `chair.png`. Apply the fabric from `swatch.png` while keeping the chair’s shape and viewpoint. |
+| Make a story | Use GPT Image Standard to create a vertical 9:16 travel poster. Save it as WebP and report its actual dimensions. |
+| Track costs | Use GPT Image to generate one draft of a lighthouse. Report the usage and estimated USD cost if available. |
+
+## Follow-up questions
+
+These are illustrative exchanges. The preset examples use bundled defaults. The last example uses historical rates. No live request is required to follow along.
+
+### Move from Draft to Ultra
+
+> **You** · Plan a 16:9 GPT Image Draft cover with a blue ceramic camera. Preview only.
+>
+> **Agent** · The Draft plan is 1280×720 at `medium` quality.
+>
+> **You** · Keep that composition and compare it with Ultra. Stay offline.
+>
+> **Agent** · Ultra plans 3840×2160 at `max`. That is nine times the pixel count. A new generation may vary in composition.
+
+### Protect the rest of a photograph
+
+> **You** · How would GPT Image recolor the cup in `cup.png` without touching the table?
+>
+> **Agent** · A matching PNG mask can mark the part to edit. Fully transparent pixels mark the area that may change.
+>
+> **You** · Check `mask.png` against that photo locally. Wait before sending anything.
+>
+> **Agent** · I’ll check the dimensions and transparency in a dry run. We should compare the table against the original after any approved edit.
+
+### Keep a transparent background
+
+> **You** · Plan a transparent product cutout in JPEG with GPT Image.
+>
+> **Agent** · JPEG cannot carry that transparency. The skill supports PNG or WebP for this.
+>
+> **You** · Use PNG. How will we know it worked?
+>
+> **Agent** · I’ll preview a transparent PNG. After generation we can check for actual transparent pixels and inspect the edges.
+
+### Split a large batch
+
+> **You** · Can GPT Image run all 12 one-image jobs in `jobs.jsonl` at once?
+>
+> **Agent** · One run allows up to 10 outputs. We can split this into two batches.
+>
+> **You** · Plan 10 plus 2 and check for duplicate filenames. Stop before generation.
+>
+> **Agent** · I’ll compare the output paths across both plans and flag collisions. Neither batch will be submitted.
+
+### Understand a cost estimate
+
+> **You** · For GPT Image 2.6 Sunburst, what did 147 text input tokens and 2,511 image output tokens cost at the December 20, 2026 Standard rates?
+>
+> **Agent** · About $0.076065 for that request, based on those recorded counts.
+>
+> **You** · The response contained two images. Should I double that amount?
+>
+> **Agent** · Count the response once. Its usage already covers both images. Check the billing record for the final charge.
 
 ## Credentials
 
@@ -84,10 +183,10 @@ Expect `{"source": "keychain", "readable": true}`. This reads the selected crede
 |---|---|---|---|
 | Draft | medium | 1280×720 | “Use GPT Image for three draft variations of a travel poster.” |
 | Standard | high | 2048×1152 | “Use GPT Image Standard for a product shot with a transparent background.” |
-| **Pro** | **xhigh** | **2048×1152** | “Через GPT Image сделай обложку ролика о ночном Токио.” |
+| **Pro** | **xhigh** | **2048×1152** | “Use GPT Image Pro for a video cover of Tokyo at night.” |
 | Ultra | max | 3840×2160 | “Use GPT Image Ultra to change only the glaze in this photograph to red.” |
 
-The default is one PNG with `gpt-image-2.6-sunburst` and Pro. The agent can infer the intended composition. Without a ratio, the CLI uses a square for generation and the first image's proportions for edits. Ultra square reaches 2880×2880 under the API pixel limit. An exact `--size` takes precedence over a preset.
+With the bundled settings, the default is one PNG with `gpt-image-2.6-sunburst` and Pro. The agent can infer the intended composition. Without a ratio, the CLI uses a square for generation and the first image's proportions for edits. Ultra square reaches 2880×2880 under the API pixel limit. An exact `--size` takes precedence over a preset.
 
 For persistent preferences create `~/.config/gpt-image-api/config.toml` outside the installed skill. For example, use these two lines for vertical Ultra by default.
 
@@ -121,7 +220,7 @@ python -IB .agents/skills/gpt-image-api/scripts/image_gen.py generate --prompt "
 python -IB .agents/skills/gpt-image-api/scripts/image_gen.py generate --prompt "Blue ceramic camera" --preset ultra --ratio 16:9 --dry-run
 ```
 
-The plan contains the resolved model, settings and file paths. A live run also reports actual dimensions, format, transparency, SHA-256, observed differences and available usage per request. Remove `--dry-run` only when ready to pay.
+Your preferences may change the defaults. The plan contains the resolved model, settings and file paths. A live run also reports actual dimensions, format, transparency, SHA-256, observed differences and available usage per request. Remove `--dry-run` only when ready to pay.
 
 ## Automatic cost estimates
 
@@ -131,7 +230,7 @@ An edit with only a combined input count gets a range. A missing usage record pr
 
 The first live use checks [OpenAI's public price table](https://developers.openai.com/api/docs/pricing.md#image-generation) and caches the validated Standard rates for **seven days**. The next use after expiry checks again. If the check fails, the CLI warns and uses saved or bundled prices. It waits six hours before another automatic attempt. No background job runs. The [cost guide](.agents/skills/gpt-image-api/references/cli.md#costs) explains the cache, limitations and flags.
 
-Ask Codex to “refresh the GPT Image API prices” or “use $gpt-image-api to price the saved generation usage in usage.json offline”. From the installed folder these checks need no key and make no image requests.
+Ask Codex to “refresh the GPT Image API prices” or “use $gpt-image-api to price the saved generation usage in usage.json offline”. Run these commands from the installed folder. They need no key and make no image requests. Only `pricing --refresh` below fetches public prices over the network.
 
 ```sh
 python -IB scripts/image_gen.py pricing --offline
@@ -149,7 +248,7 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 
 ## Development
 
-With Pillow installed, run the offline tests and repeatable ZIP build check. The test suite uses synthetic images, replaces the network transport and exercises fresh directory and archive installs. CI needs no OpenAI credentials.
+With Pillow installed, run the offline tests and repeatable ZIP build check. The test suite uses synthetic images, replaces the network transport and exercises fresh directory and archive installs. CI needs no OpenAI credentials. The [Linux job](.github/workflows/offline.yml) also checks the paired guides with [Skill Publisher 0.7.1](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.7.1).
 
 ```sh
 python -IB -m unittest discover -s tests -v
@@ -159,11 +258,14 @@ python -IB tools/build_zip.py
 
 The last command writes `gpt-image-api-skill.zip` once in the current directory. It includes the seven installation files under `gpt-image-api/`. Use [Skill Publisher](https://github.com/asv3nd3r/skill-publisher) with `--client codex --asset gpt-image-api-skill.zip` for manifest and release checks.
 
-With a sibling checkout of Skill Publisher, prepare the distribution in a fresh directory.
+From this repository’s root, with a sibling checkout of Skill Publisher 0.7.1, audit both guides and prepare the documentation release in a new directory.
 
 ```sh
-python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.0 --out ../candidate
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py audit . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip
+python -IB ../skill-publisher/.agents/skills/skill-publisher/scripts/publish.py prepare . --strict --require-bilingual --repo asv3nd3r/gpt-image-api-skill --client codex --asset gpt-image-api-skill.zip --version 0.4.1 --out ../candidate
 ```
+
+For a rebuild after tagging, check out `v0.4.1` and append `--rebuild --tag v0.4.1` to the second command. For future releases update the version and changelog. Check the ZIP, manifest, reviewed evidence and CI with `audit --gate --require-bilingual` before publishing. The installation test checks the helper version separately.
 
 Based on [edxeth/imagegen-skill v2.0.0](https://github.com/edxeth/imagegen-skill/tree/b834901a3d14ee855797b53c7da2021d236942ac) under Apache-2.0. This independent adaptation keeps the image checks, output protection and batch planning approach, with Codex instructions, personal presets and a narrower OpenAI-only transport. See the [review and scope](REVIEW.md).
 
