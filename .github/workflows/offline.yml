@@ -45,9 +45,9 @@ jobs:
       - name: Run offline behavior and installation tests
         run: python -IB -m unittest discover -s tests -v
       - name: Check repeatable ZIP builds
-        run: |
-          python -IB tools/build_zip.py --check
-          python -IB tools/build_zip.py
+        run: python -IB tools/build_zip.py --check
+      - name: Write the install ZIP
+        run: python -IB tools/build_zip.py
       - name: Record the install ZIP digest
         id: zip
         shell: bash

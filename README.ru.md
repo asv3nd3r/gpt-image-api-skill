@@ -265,7 +265,7 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 
 ## Разработка
 
-Установочный ZIP теперь хранит файлы без сжатия (`ZIP_STORED`). Архив стал больше, а его SHA-256 изменился. Задание `Compare ZIP SHA-256` проверяет, что Ubuntu, macOS и Windows собрали побайтово одинаковые архивы.
+Установочный ZIP теперь хранит файлы без сжатия (`ZIP_STORED`). Архив стал больше, а его SHA-256 изменился. Задание `Compare ZIP SHA-256` проверяет, что Ubuntu, macOS и Windows собрали побайтово одинаковые архивы. Перед созданием тега сверьте хеш ZIP и `SHA256SUMS` со значением в строке `ZIP parity PASS` этого задания.
 
 Установите Pillow и выполните офлайн-тесты и проверку повторяемости сборки ZIP. Тесты используют синтетические изображения, подменяют сетевой транспорт и проверяют установку из папки и архива. Для CI не нужны ключи OpenAI. [Задание Linux](.github/workflows/offline.yml) также проверяет оба руководства через [Skill Publisher 0.8.0](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.8.0).
 

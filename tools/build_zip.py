@@ -51,6 +51,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     data = build()
+    with ZipFile(BytesIO(data)) as archive:
+        if archive.namelist() != ["gpt-image-api/" + name for name in FILES]:
+            raise SystemExit("Unexpected archive layout")
+        if any(member.compress_type != ZIP_STORED for member in archive.infolist()):
+            raise SystemExit("Expected ZIP_STORED for every file")
     if parser.parse_args().check:
         if build() != data:
             raise SystemExit("Build mismatch")

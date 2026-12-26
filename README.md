@@ -265,7 +265,7 @@ python -IB scripts/image_gen.py cost --operation generate --model gpt-image-2.6-
 
 ## Development
 
-The install ZIP now stores files without compression (`ZIP_STORED`). The download is larger and has a new SHA-256. The `Compare ZIP SHA-256` job requires byte-identical archives from Ubuntu, macOS and Windows.
+The install ZIP now stores files without compression (`ZIP_STORED`). The download is larger and has a new SHA-256. The `Compare ZIP SHA-256` job requires byte-identical archives from Ubuntu, macOS and Windows. Before tagging, match the candidate ZIP and `SHA256SUMS` to the `ZIP parity PASS` digest in that job.
 
 With Pillow installed, run the offline tests and repeatable ZIP build check. The test suite uses synthetic images, replaces the network transport and exercises fresh directory and archive installs. CI needs no OpenAI credentials. The [Linux job](.github/workflows/offline.yml) also checks the paired guides with [Skill Publisher 0.8.0](https://github.com/asv3nd3r/skill-publisher/releases/tag/v0.8.0).
 
